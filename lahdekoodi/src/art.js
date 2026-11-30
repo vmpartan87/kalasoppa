@@ -36,7 +36,13 @@ const Art = (() => {
     body: [[0, '#3a4a58'], [.26, '#8fa3b4'], [.5, '#dfe8ee'], [.78, '#f8fbfd'], [1, '#ffffff']], fin: ['#9aa8b4', '#56646f'], dfin: ['#8496a4', '#44525c'], line: '#16202a' };
   FA.made = { H: 14, Hb: 12.5, peak: 1.5, pH: 6, headK: .78, jawK: .66, snoutY: 2.4, tail: 12, fork: .5, eye: [37, -3, 3], iris: ['#e8d48a', '#8a6a2a'], shape: 'taimen', plain: true,
     body: [[0, '#2a2416'], [.3, '#5a4a26'], [.55, '#8a7440'], [.8, '#c9b47a'], [1, '#efe2b4']], fin: ['#6a5a34', '#32280f'], dfin: ['#5a4a2a', '#2a200c'], line: '#140f06' };
+  FA.harjus = { H: 14.5, Hb: 12, peak: 5.5, pH: 7.5, headK: .52, jawK: .44, snoutY: 1.4, tail: 15, fork: 7, eye: [37, -3.2, 3.4], iris: ['#f2e2a0', '#8a7a3a'], shape: 'taimen', plain: true,
+    body: [[0, '#3a3a52'], [.26, '#6f7494'], [.5, '#a9aec6'], [.78, '#dfe2ee'], [1, '#f6f6fb']], fin: ['#b0527a', '#5a2a4a'], dfin: ['#8a4a8a', '#3a2052'], line: '#16162a' };
   FA.vanhin = FA.hauki;
+  FA.rautu = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .6, jawK: .5, snoutY: 1.5, tail: 15, fork: 4.5, eye: [36, -4.2, 3.6], iris: ['#fff0b0', '#b08a3a'], shape: 'taimen', plain: true,
+    body: [[0, '#1f3a2c'], [.28, '#4a705a'], [.5, '#c9a25a'], [.74, '#f08444'], [1, '#ffb27a']], fin: ['#ff7a3a', '#c23a14'], dfin: ['#5a7a62', '#22402c'], line: '#0c1a12' };
+  FA.lohi = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .56, jawK: .5, snoutY: 1.6, tail: 16, fork: 5, eye: [36, -4.4, 3.4], iris: ['#f4f8ff', '#8fa4b4'], shape: 'taimen', plain: true,
+    body: [[0, '#222f3a'], [.24, '#586e80'], [.48, '#c6d2da'], [.76, '#f2f6f8'], [1, '#ffffff']], fin: ['#9ba8b2', '#525e68'], dfin: ['#6c808e', '#2c3a46'], line: '#0e161c' };
   FA.sayne = { H: 15.5, Hb: 13.5, peak: 4, pH: 4.4, headK: .64, jawK: .54, snoutY: 1.2, tail: 15, fork: 6.5, eye: [36, -3.6, 3.8], iris: ['#ffe9a8', '#c9a03a'], shape: 'taimen', plain: true,
     body: [[0, '#2f4a4a'], [.28, '#7f9d98'], [.52, '#dfe6d6'], [.78, '#fbf6e0'], [1, '#ffffff']], fin: ['#ff6a3a', '#b8320f'], dfin: ['#7f8f8a', '#3f4f4a'], line: '#101a1a' };
   // Jackpot-kalat: umpimetallia, rubiinit silminä. Muoto on ahvenen, pinta kultaa tai hopeaa.

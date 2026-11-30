@@ -17,9 +17,12 @@ const SP = {
   kuha: { name: 'Kuha', part: 'kuhaa', min: .5, max: 6, skew: 2.6, price: 26, win: 1.1, base: .02, bottom: 1.0, chase: .8 },
   siika: { name: 'Siika', part: 'siikaa', min: .3, max: 2.5, skew: 1.8, price: 30, win: .8, base: .03, band: [1.6, 2.4, 4.5, 6], shy: .5 },
   made: { name: 'Made', part: 'madetta', min: .5, max: 4, skew: 2, price: 24, win: 1.6, base: .03, bottom: .3, shy: .8 },
+  harjus: { name: 'Harjus', part: 'harjusta', min: .15, max: 1.6, skew: 2.2, price: 28, win: .9, base: .04, band: [0, .3, 1.2, 1.7], shy: .2 },
+  rautu: { name: 'Rautu', part: 'rautua', min: .2, max: 3.5, skew: 2.2, price: 38, win: .95, base: .016, band: [1.5, 2.5, 6, 8], chase: 1 },
+  lohi: { name: 'Lohi', part: 'lohta', min: 3, max: 16, skew: 2.2, price: 40, win: 1, base: 0, band: [.3, .6, 2, 3], chase: 1, take: .45 },
   vanhin: { name: 'Järven vanhin', part: 'Järven vanhinta', min: 14, max: 17, skew: 1, price: 30, win: 1.6, base: .007, band: [.8, 1.2, 6, 8], chase: 1 }
 };
-const SP_ORDER = ['salakka', 'kiiski', 'sarki', 'ahven', 'lahna', 'suutari', 'sayne', 'hauki', 'taimen', 'kuha', 'siika', 'made', 'vanhin'];
+const SP_ORDER = ['salakka', 'kiiski', 'sarki', 'ahven', 'lahna', 'suutari', 'sayne', 'hauki', 'taimen', 'kuha', 'siika', 'made', 'harjus', 'rautu', 'lohi', 'vanhin'];
 
 // Väsytystyylit: jokainen laji potkii omalla tavallaan.
 // run/calm = syöksyn ja tauon kesto (s), rp = syöksyn voima, cp = jatkuva veto tauolla, drain = väsymisnopeus,
@@ -35,6 +38,9 @@ const STYLE = {
   kuha: { tip: 'Kuha painaa pohjaa kohti ja ravistaa välillä päätään.', run: [.9, 1.5], calm: [.8, 1.4], rp: 1.1, cp: .25, spike: .1 },
   siika: { tip: 'Siialla on pehmeä suu: pidä kiristys vihreällä. Liian kova veto repii koukun irti.', run: [.5, .9], calm: [.7, 1.2], rp: .9, cp: .1, soft: true },
   made: { tip: 'Made kiemurtelee raskaana pohjassa ja painaa koko ajan vastaan.', run: [.4, .7], calm: [.3, .5], rp: .8, cp: .42, drain: .8 },
+  harjus: { tip: 'Harjus levittää ison selkäevänsä virtaan ja kieputtaa. Pehmeä suu: pidä tasainen, kevyt veto.', run: [.4, .8], calm: [.4, .7], rp: .9, cp: .3, soft: true },
+  rautu: { tip: 'Rautu painuu syvälle ja kiertää kehää. Pidä tasainen veto.', run: [.9, 1.5], calm: [.6, 1.1], rp: 1.1, cp: .22 },
+  lohi: { tip: 'Lohi ryntää alavirtaan ja hyppää. Kun se pysähtyy, vedä: silloin saat sen takaisin ylävirtaan. Jos se pääsee ruudun oikeaan reunaan, se karkaa.', run: [1.2, 2.1], calm: [1.0, 1.7], rp: 1.4, cp: .2, jump: .2, drain: 1.2, down: .19 },
   vanhin: { tip: 'Järven vanhin! Pitkät syöksyt ja rajut päänpudistukset: anna siiman juosta ja väsytä rauhassa.', run: [1.1, 2.0], calm: [1.0, 1.8], rp: 1.3, cp: .26, spike: .16, drain: .85 }
 };
 
@@ -45,6 +51,11 @@ const BAITS = {
   toukka: { name: 'Toukat', long: 'Toukkarasia', k: 1, box: 20, price: 6, ds: 'Salakka ja särki ottavat nopeammin. Ahven ei juuri välitä.' },
   taikina: { name: 'Taikina', long: 'Taikinapurkki', k: 1, box: 15, price: 5, ds: 'Särki, lahna, suutari ja säyne. Ahven ja hauki eivät koske.' },
   taky: { name: 'Täky', long: 'Täkykala', k: 1 },
+  // perhot: käytössä vain perhopaikoilla; perho ei kulu, mutta lähtee siiman katketessa
+  pintaperho: { name: 'Pinta', long: 'Pintaperho', k: 1, fly: true, box: 3, price: 10, ds: 'Kelluu pinnalla. Paras, kun hyönteisiä kuoriutuu ja kalat nousevat pintaan. Vastaisku vasta, kun kala on kääntynyt.' },
+  nymfi: { name: 'Nymfi', long: 'Nymfi', k: 1, fly: true, box: 3, price: 10, ds: 'Ui pinnan alla. Toimii aamulla ja päivällä, ja isot taimenet pitävät siitä. Vastaisku heti.' },
+  streamer: { name: 'Streamer', long: 'Streamer', k: 1, fly: true, box: 2, price: 22, ds: 'Iso pikkukalaa matkiva perho. Isot taimenet iskevät siihen, ja lohikin joskus. Vastaisku heti.' },
+  lohiperho: { name: 'Lohiperho', long: 'Lohiperho', k: 1, fly: true, box: 2, price: 30, ds: 'Värikäs putkiperho Lohijoen lohille. Vastaisku heti.' },
   // uistimet: sink = painuu, kun et kelaa (m/s), rise = nousee kelatessa; dive = vaapun uintisyvyys (kelluu, kun et kelaa)
   lippa: { name: 'Lippa', long: 'Lippauistin', k: 1.2, lure: true, box: 2, price: 12, sink: .5, rise: .3, ds: 'Välkkyvä pikku-uistin ahvenelle. Painuu hitaasti, kun et kelaa, ja nousee kelatessa.' },
   lusikka: { name: 'Lusikka', long: 'Lusikkauistin', k: 1.2, lure: true, box: 2, price: 18, sink: .8, rise: .35, ds: 'Painava hauenhoukutin. Painuu pohjaan, kun et kelaa, ja nousee hiljalleen kelatessa.' },
@@ -53,12 +64,17 @@ const BAITS = {
   vaappu: { name: 'Vaappu', long: 'Vaappu (2,5 m)', k: 1.2, lure: true, box: 2, price: 28, dive: 2.5, ds: 'Kelluu, ja kelatessa sukeltaa 2,5 metriin. Yleisvaappu hauelle, taimenelle ja kuhalle.' },
   vaappu5: { name: 'Syvävaappu', long: 'Syvävaappu (5 m)', k: 1.2, lure: true, box: 2, price: 36, dive: 5, ds: 'Kelluu, ja kelatessa sukeltaa viiteen metriin. Kuhalle ja syvän reunan isoille.' }
 };
-const BAIT_ORDER = ['dug', 'moto', 'toukka', 'taikina', 'taky', 'lippa', 'lusikka', 'jigi', 'vaappu1', 'vaappu', 'vaappu5'];
+const BAIT_ORDER = ['dug', 'moto', 'toukka', 'taikina', 'taky', 'lippa', 'lusikka', 'jigi', 'vaappu1', 'vaappu', 'vaappu5', 'pintaperho', 'nymfi', 'streamer', 'lohiperho'];
+// Perhokalastus: mikä perho kelpaa millekin kalalle, ja miten vuorokaudenaika vaikuttaa (rise = kuinka vilkkaasti kalat nousevat pintaan)
+const FM = { pintaperho: { harjus: 1.3, taimen: .8, lohi: .1 }, nymfi: { harjus: .8, taimen: 1.3, lohi: .15 }, streamer: { harjus: .15, taimen: 1.5, lohi: .6 }, lohiperho: { harjus: 0, taimen: .5, lohi: 1.4 } };
+const FLYS = ['pintaperho', 'nymfi', 'streamer', 'lohiperho'];
+const FLYTOD = { aamu: { pintaperho: .7, nymfi: 1.3, streamer: 1.3, lohiperho: 1.3, rise: .8 }, paiva: { pintaperho: .9, nymfi: 1, streamer: .8, lohiperho: .7, rise: .6 }, ilta: { pintaperho: 1.5, nymfi: .8, streamer: 1.2, lohiperho: 1.3, rise: 1.5 }, yo: { pintaperho: 1.2, nymfi: .9, streamer: 1.1, lohiperho: 1.1, rise: 1.2 } };
+const FLYGUIDE = ['Kalat näkyvät: rengas pinnassa kertoo, missä kala on.', 'Virta kulkee vasemmalta oikealle. Laske perho metrin tai pari kalan vasemmalle puolelle ja anna virran tuoda se kalalle. Suoraan päälle laskettu perho säikäyttää.', 'Ilmaheitto: napauta, kun mittarin merkki on vihreällä. Jokainen onnistunut heitto pidentää siimaa. Pidä sormi pohjassa, kun perho on oikealla kohdalla.', 'Syvyysmittarin tilalla näet, mikä perho ottaa juuri nyt parhaiten. Pintaperho on paras illalla ja yöttömässä yössä, nymfi aamulla ja päivällä.', 'Pintaperholla odota hetki ennen vastaiskua. Nymfillä, streamerilla ja lohiperholla iske heti.', 'Kun perho alkaa laahata, kala ei ota. Napautus korjaa siimaa kaksi kertaa, sen jälkeen pitää heittää uudelleen.'];
 const LURES = ['lippa', 'lusikka', 'jigi', 'vaappu1', 'vaappu', 'vaappu5'];
-const WORM = { lahna: .8, hauki: .1, taimen: .6, kuha: .05, vanhin: 0 };
+const WORM = { lahna: .8, hauki: .1, taimen: .6, kuha: .05, rautu: .6, lohi: 0, vanhin: 0 };
 // Syötti ja uistimen koko valikoivat saaliin koon: f = osuus paikan enimmäispainosta, max = ehdoton katto (kg), sk = muutos painojakaumaan (miinus = isompia).
 // Madolla ja muilla pikkusyöteillä petokalat jäävät pieniksi; isot ottavat täkyyn ja isoihin uistimiin.
-const WORMSIZE = { ahven: { max: .5, sk: .6 }, hauki: { max: 1.5, sk: 1 }, kuha: { max: 1, sk: 1 }, taimen: { max: 2, sk: .5 } };
+const WORMSIZE = { ahven: { max: .5, sk: .6 }, hauki: { max: 1.5, sk: 1 }, kuha: { max: 1, sk: 1 }, taimen: { max: 2, sk: .5 }, rautu: { max: 1.2, sk: .4 } };
 const BAITSIZE = { dug: WORMSIZE, moto: WORMSIZE, toukka: WORMSIZE, taikina: WORMSIZE,
   taky: { hauki: { sk: -.3 }, kuha: { sk: -.3 }, ahven: { sk: -.3 } },
   lippa: { hauki: { f: .4, sk: .3 }, taimen: { f: .5, sk: .3 }, kuha: { f: .5, sk: .3 } },
@@ -69,25 +85,25 @@ const BAITSIZE = { dug: WORMSIZE, moto: WORMSIZE, toukka: WORMSIZE, taikina: WOR
   vaappu5: { hauki: { sk: -.6 }, taimen: { sk: -.5 }, kuha: { sk: -.5 } } };
 const BM = {
   dug: WORM, moto: WORM,
-  toukka: { salakka: 1.6, sarki: 1.4, sayne: .8, ahven: .5, kiiski: .6, lahna: .7, suutari: .4, hauki: 0, taimen: .9, kuha: .03, siika: 1.6, made: .5, vanhin: 0 },
-  taikina: { sarki: 1.5, lahna: 1.6, suutari: 1.3, sayne: 1.5, salakka: .5, ahven: 0, kiiski: .1, hauki: 0, taimen: 0, kuha: 0, siika: .3, made: 0, vanhin: 0 },
-  taky: { hauki: 1, ahven: .6, salakka: 0, kiiski: 0, sarki: 0, lahna: 0, suutari: 0, sayne: 0, taimen: .3, kuha: 1.4, made: 1.5, siika: 0, vanhin: 1 },
+  toukka: { salakka: 1.6, sarki: 1.4, sayne: .8, ahven: .5, kiiski: .6, lahna: .7, suutari: .4, hauki: 0, taimen: .9, kuha: .03, siika: 1.6, made: .5, harjus: 1.5, rautu: 1.2, lohi: 0, vanhin: 0 },
+  taikina: { sarki: 1.5, lahna: 1.6, suutari: 1.3, sayne: 1.5, salakka: .5, ahven: 0, kiiski: .1, hauki: 0, taimen: 0, kuha: 0, siika: .3, made: 0, harjus: 0, rautu: 0, lohi: 0, vanhin: 0 },
+  taky: { hauki: 1, ahven: .6, salakka: 0, kiiski: 0, sarki: 0, lahna: 0, suutari: 0, sayne: 0, taimen: .3, kuha: 1.4, made: 1.5, siika: 0, harjus: 0, rautu: .3, lohi: 0, vanhin: 1 },
   // uistimet: lajit, joita ei mainita, eivät ota uistimeen
-  lippa: { ahven: 1.4, hauki: .7, taimen: .6, sayne: .4, kuha: .2 },
-  jigi: { kuha: 1.5, ahven: 1.0, hauki: .5, made: .3 },
-  vaappu: { hauki: 1.3, taimen: 1.3, kuha: .7, ahven: .4, vanhin: 1 },
-  lusikka: { hauki: 1.4, taimen: .8, kuha: .5, ahven: .3, vanhin: 1 },
+  lippa: { ahven: 1.4, hauki: .7, taimen: .6, sayne: .4, kuha: .2, harjus: .8, rautu: .9 },
+  jigi: { kuha: 1.5, ahven: 1.0, hauki: .5, made: .3, rautu: 1.1 },
+  vaappu: { hauki: 1.3, taimen: 1.3, kuha: .7, ahven: .4, rautu: .8, vanhin: 1 },
+  lusikka: { hauki: 1.4, taimen: .8, kuha: .5, ahven: .3, rautu: 1.3, vanhin: 1 },
   vaappu1: { hauki: 1.2, taimen: 1.2, ahven: .6, sayne: .3 },
-  vaappu5: { kuha: 1.2, hauki: 1.1, taimen: 1.0, made: .2, vanhin: 1 }
+  vaappu5: { kuha: 1.2, hauki: 1.1, taimen: 1.0, made: .2, rautu: 1.2, vanhin: 1 }
 };
 const TAKY_MAX = .15; // tätä kevyemmän kalan voi merkitä täkykalaksi
 
 // Vuorokaudenaika vaikuttaa syöntiin
 const TOD = [
-  { id: 'aamu', name: 'aamu', m: { ahven: 1.2, hauki: 1.2, taimen: 1.5, kuha: 1.2, siika: 1.2, made: .2, vanhin: 1.3 } },
-  { id: 'paiva', name: 'päivä', m: { sarki: 1.2, salakka: 1.2, lahna: .8, hauki: .8, taimen: .5, kuha: .5, made: .05 } },
-  { id: 'ilta', name: 'ilta', m: { lahna: 1.3, suutari: 1.3, hauki: 1.2, sayne: 1.2, taimen: 1.4, kuha: 1.5, made: .6, vanhin: 1.3 } },
-  { id: 'yo', name: 'yö', m: { kiiski: 1.3, lahna: 1.2, salakka: .5, sarki: .6, ahven: .7, kuha: 1.6, made: 2.5, siika: .5 } }
+  { id: 'aamu', name: 'aamu', m: { ahven: 1.2, hauki: 1.2, taimen: 1.5, kuha: 1.2, siika: 1.2, made: .2, harjus: 1.1, rautu: 1.4, vanhin: 1.3 } },
+  { id: 'paiva', name: 'päivä', m: { sarki: 1.2, salakka: 1.2, lahna: .8, hauki: .8, taimen: .5, kuha: .5, made: .05, harjus: .9, rautu: .6 } },
+  { id: 'ilta', name: 'ilta', m: { lahna: 1.3, suutari: 1.3, hauki: 1.2, sayne: 1.2, taimen: 1.4, kuha: 1.5, made: .6, harjus: 1.4, rautu: 1.2, vanhin: 1.3 } },
+  { id: 'yo', name: 'yö', m: { kiiski: 1.3, lahna: 1.2, salakka: .5, sarki: .6, ahven: .7, kuha: 1.6, made: 2.5, siika: .5, harjus: 1.2, rautu: 1.1 } }
 ];
 const TOD_SECS = 240; // yhden vuorokaudenajan kesto peliaikana
 
@@ -105,18 +121,29 @@ const LINES = [
   { mm: '0,40', kg: 10, price: 300 }, { mm: '0,50', kg: 15, price: 600 }
 ];
 const GEAR = [
-  { id: 'sumppu', name: 'Sumppu', price: 50, ds: 'Saalista mahtuu mukaan 15 kg (ämpäriin 5 kg).', icon: 'net' },
+  { id: 'sumppu', name: 'Sumppu', price: 50, ds: 'Verkkopussi, jossa saalis pysyy vedessä tuoreena. Mukaan mahtuu 15 kg (ämpäriin 5 kg).', icon: 'keepnet' },
   { id: 'haavi', name: 'Haavi', price: 80, ds: 'Iso kala ei karkaa rannassa, ja sen saa ylös vähän aiemmin.', icon: 'net' },
   { id: 'liuku', name: 'Liukukoho', price: 90, ds: 'Koukun saa jopa 8 metrin syvyyteen. Tarpeen järven syvissä paikoissa.', icon: 'float' },
   { id: 'virveli', name: 'Virveli', price: 150, ds: 'Uistinkalastus: pitkä heitto, ja uistinta kelataan pitämällä sormea ruudulla. Uistin ei kulu, mutta voi jäädä pohjaan.', icon: 'reel' },
-  { id: 'kaiku', name: 'Kaikuluotain', price: 200, ds: 'Näyttää heiton jälkeen, millä syvyydellä kalat ovat kohon alla, ja neuvoo, pitääkö koukkua nostaa vai laskea. Kaari on vihreä, kun koukku tai uistin on kalan korkeudella.', icon: 'sonar' }
+  { id: 'kaiku', name: 'Kaikuluotain', price: 200, ds: 'Näyttää heiton jälkeen, millä syvyydellä kalat ovat kohon alla, ja neuvoo, pitääkö koukkua nostaa vai laskea. Kaari on vihreä, kun koukku tai uistin on kalan korkeudella.', icon: 'sonar' },
+  { id: 'katiska', name: 'Katiska', price: 120, ds: 'Heitetään veteen rannan lähelle ja jätetään pyytämään. Syötit tuovat pikkukalaa, ja pikkukalat ja täkyt houkuttelevat ajan kanssa petoja. Koetaan Pyydykset-napista. Merkkinä kelluu valkoinen mehukattipullo.', icon: 'katiska' },
+  { id: 'verkot', name: 'Kalaverkot', price: 400, ds: 'Lasketaan veneestä järveen. Koetaan aikaisintaan puolen vuorokauden kuluttua vetämällä hitaasti veneeseen. Jokainen laskukerta maksaa 5 € lupamaksua.', icon: 'verkot', req: 'vene' }
 ];
+// Pyydykset: mitkä lajit menevät katiskaan (syötin mukaan) ja verkkoon
+const TRAP = { worm: { ahven: 1.6, kiiski: 1.2, sarki: 1, salakka: .15, lahna: .6, suutari: .5, made: 1.5, sayne: .3, harjus: .2, siika: .1 }, taikina: { sarki: 1.8, lahna: 1, suutari: .7, sayne: .6, ahven: .3, kiiski: .4, made: .3 },
+  taky: { hauki: .5, made: 1.2, ahven: .8, kuha: .25 }, tyhja: { ahven: .5, kiiski: .5, sarki: .4, made: .4 } };
+const NET = { ahven: 1, sarki: .9, lahna: 1.4, siika: 1.5, kuha: 1.2, hauki: .9, made: 1.1, sayne: 1, suutari: .8, taimen: .25, rautu: .7, harjus: 1 }; // kiiski ja salakka menevät silmistä läpi
+const TRAP_REACH = 6, NET_SOAK = 480; // katiskan heittomatka (m) ja verkkojen vähimmäisaika vedessä (s peliaikaa = puoli vuorokautta)
 const PASSES = [
   { id: 'lupa', name: 'Kalastuslupa', price: 40, ds: 'Avaa Rantakivikon.', icon: 'lupa' },
   { id: 'saappaat', name: 'Kahluusaappaat', price: 90, ds: 'Avaa Kaislalahden.', icon: 'boots' },
   { id: 'pyora', name: 'Polkupyörä', price: 180, ds: 'Avaa Joensuun.', icon: 'bike' },
   { id: 'vene', name: 'Soutuvene', price: 500, ds: 'Vie järvelle: avaa Lähiselän ja Saarten karikot. Veneeseen mahtuu 30 kg saalista.', icon: 'boat' },
-  { id: 'motor', name: 'Perämoottori', price: 900, ds: 'Vie kauas: avaa Syvänteen ja Ulkoluodot.', icon: 'motor', req: 'vene' }
+  { id: 'motor', name: 'Perämoottori', price: 900, ds: 'Vie kauas: avaa Syvänteen ja Ulkoluodot.', icon: 'motor', req: 'vene' },
+  { id: 'lappi', name: 'Yöjunalippu Lappiin', price: 500, ds: 'Vie Lappiin: avaa Tunturipuron perhokalastuksen ja Jokisuvannon. Perhovavan saat papalta kyläjuhlassa.', icon: 'lupa', req: 'done' },
+  { id: 'kahluu', name: 'Kahluuhousut', price: 350, ds: 'Lapissa: avaa Kahlaajankosken, jossa perhokalastetaan keskellä koskea.', icon: 'boots', req: 'lappi' },
+  { id: 'lvene', name: 'Jokivene Lappiin', price: 700, ds: 'Lapissa: avaa Tunturijärven ja sen raudut. Veneestä voi laskea myös verkot.', icon: 'boat', req: 'lappi' },
+  { id: 'lohilupa', name: 'Lohilupa', price: 900, ds: 'Lapissa: avaa Lohijoen, jossa nousulohet odottavat.', icon: 'lupa', req: 'lappi' }
 ];
 
 // Paikat. bottom(a, m) = pohjan syvyys metreinä, zone(a, m) = rakenne, fish = lajien kertoimet rakenteittain (_ = muualla),
@@ -171,9 +198,41 @@ const SPOTS = {
     bottom: (a, m) => (a < -.3 && m > 3 && m < 8) ? 1.5 : m >= 10 ? 5.5 : 1 + .3 * m,
     zone: (a, m) => (a < -.3 && m > 3 && m < 8) ? 'luoto' : m >= 10 ? 'reuna' : 'selka',
     fish: { salakka: { _: .5 }, ahven: { _: .4, luoto: 1.6 }, siika: { selka: .7 }, hauki: { _: .3, luoto: 1.5, reuna: 1.1 }, kuha: { reuna: .8 }, taimen: { _: 2.5, reuna: 6 }, vanhin: { reuna: 1 } },
-    cap: { hauki: { _: 12 } }, skew: { hauki: { reuna: -1.2, luoto: -.6 }, ahven: { luoto: -.8 } } }
+    cap: { hauki: { _: 12 } }, skew: { hauki: { reuna: -1.2, luoto: -.6 }, ahven: { luoto: -.8 } } },
+  // Lappi: perhokalastus. lies = kalojen ottipaikat [a, m, kokokerroin, taimenen osuus]
+  puro: { scene: { near: [], far: false }, guide: 150, lappi: true, fly: true, ff: ['harjus', 'taimen'], flies: ['pintaperho', 'nymfi'], name: 'Tunturipuro', need: 'lappi', ds: 'Kirkas tunturipuro Lapissa. Harjukset ja taimenet nousevat pintaan kivien takana: laske perho niiden yläpuolelle virtaan.',
+    zn: { suvanto: ['suvannossa ison kiven takana', .3, 8.4, 'suvanto'], niska: ['kosken niskalla', -.5, 5, 'niska'] },
+    bottom: (a, m) => .5 + .07 * m + (Math.abs(a - .3) < .3 && m > 7.4 && m < 9.6 ? .9 : 0), cur: m => .05 + .08 * Math.exp(-Math.pow((m - 7) / 4, 2)), zone: (a, m) => 'x',
+    fish: { harjus: { _: 1 }, taimen: { _: 1 } }, cap: { harjus: { _: 1.2 }, taimen: { _: 1.5 } }, skew: {},
+    lies: [[-.5, 4.6, .6, .1], [.3, 5.4, .8, .2], [-.15, 6.8, 1, .3], [.38, 8.4, 1.35, .55], [-.6, 8.8, 1, .3], [.7, 9.6, 1.1, .4], [-.05, 9.7, 1.2, .5]],
+    tips: ['Suurimmat asuvat suvannossa ison kiven takana.', 'Harjus pitää pintaperhosta, iso taimen nymfistä.', 'Perhosiiman ohut kärki kestää täällä enintään 3 kg, vaikka järvellä olisi vahvempi siima. Iso kala pitää väsyttää maltilla.'] },
+  suvanto: { scene: { near: [], far: false }, guide: 180, lappi: true, name: 'Jokisuvanto', need: 'lappi', ds: 'Leveä ja hidas suvanto tunturijoessa. Täällä kalastetaan ongella ja uistimella: vasemmalla virtaa niva, keskellä on syvä monttu ja oikealla ruohikko.',
+    zn: { niva: ['nivassa vasemmalla, missä vesi virtaa', -.42, 5.4, 'niva'], syva: ['keskellä syvässä montussa', .05, 9.5, 'monttu'], ruoho: ['ruohikon reunassa oikealla', .7, 5.5, 'ruohikko'], selka: ['muualla suvannossa', 0, 3, ''] },
+    bottom: (a, m) => (a < -.3 && m > 3.5 && m < 9) ? 1.1 : (a > .45 && m > 3 && m < 8) ? 1.4 : .8 + 2.6 * bell((m - 9.5) / 3) * bell(a / .7),
+    zone: (a, m) => (a < -.3 && m > 3.5 && m < 9) ? 'niva' : (a > .45 && m > 3 && m < 8) ? 'ruoho' : (Math.abs(a) < .5 && m > 7.5 && m < 12) ? 'syva' : 'selka',
+    cur: m => .01 + .018 * bell((m - 7) / 4),
+    fish: { harjus: { _: .5, niva: 1.8 }, ahven: { _: .5, ruoho: 1.5 }, siika: { _: .3, syva: 1.3 }, made: { syva: 1.2 }, hauki: { _: .2, ruoho: 1.8 }, taimen: { _: 2, niva: 7, syva: 6 } },
+    cap: { harjus: { _: 1.2 }, ahven: { _: .9 }, siika: { _: 2 }, hauki: { _: 9 }, taimen: { _: 3.5 } }, skew: {} },
+  koski: { scene: { near: [], far: false }, guide: 200, lappi: true, fly: true, tippet: 4, ff: ['harjus', 'taimen'], flies: ['pintaperho', 'nymfi', 'streamer'], name: 'Kahlaajankoski', need: 'kahluu', ds: 'Kuohuva koski, johon kahlataan keskelle virtaa. Kalat ovat isompia kuin purossa ja virta nopeampi: perho ehtii kalalle äkkiä.',
+    zn: { niska: ['kosken niskalla kaukana', -.3, 9.6, 'niska'], kivi: ['ison kiven takana', .4, 6.6, 'kiven tausta'], monttu: ['alavirran montussa oikealla', .72, 8.6, 'monttu'] },
+    bottom: (a, m) => .6 + .06 * m + (Math.abs(a - .72) < .25 && m > 7.6 && m < 9.6 ? 1.1 : 0), cur: m => .08 + .09 * Math.exp(-Math.pow((m - 7) / 4, 2)), zone: (a, m) => 'x',
+    fish: { harjus: { _: 1 }, taimen: { _: 1 } }, cap: { harjus: { _: 1.5 }, taimen: { _: 2.6 } }, skew: {},
+    lies: [[-.55, 4.4, .7, .15], [.1, 5.2, .8, .25], [.4, 6.6, 1.2, .5], [-.3, 7.4, 1, .35], [.72, 8.6, 1.4, .7], [-.65, 9, 1.1, .4], [-.25, 9.7, 1.3, .6], [.3, 9.6, 1, .4]],
+    tips: ['Virta on nopea: laske perho reilusti kalan vasemmalle puolelle.', 'Isoimmat taimenet asuvat alavirran montussa oikealla ja niskalla kaukana. Ne iskevät streameriin.', 'Peruke kestää täällä enintään 4 kg.'] },
+  tunturi: { scene: { near: [], far: false }, guide: 250, lappi: true, boat: true, name: 'Tunturijärvi', need: 'lvene', ds: 'Kirkas ja kylmä järvi tunturin kainalossa. Vasemmalla on syvä hauta, jossa uivat isot raudut, oikealla kivinen matalikko. Täällä kalastetaan ongella ja uistimella, ja veneestä voi laskea verkot.',
+    zn: { hauta: ['syvässä haudassa vasemmalla', -.5, 9, 'hauta'], matala: ['kivisellä matalikolla oikealla', .55, 6, 'matalikko'], selka: ['avovedessä', 0, 4, ''] },
+    bottom: (a, m) => (a < -.15 && m > 6 && m < 12.5) ? 7.5 : (a > .25 && m > 3.5 && m < 8.5) ? 1.8 : 2.4 + .3 * m,
+    zone: (a, m) => (a < -.15 && m > 6 && m < 12.5) ? 'hauta' : (a > .25 && m > 3.5 && m < 8.5) ? 'matala' : 'selka',
+    fish: { harjus: { matala: 1.3 }, siika: { _: .7, matala: 1.1 }, made: { hauta: 1.1 }, taimen: { _: 3, matala: 5 }, rautu: { _: .8, hauta: 1.7, matala: .5 } },
+    cap: { rautu: { _: 1.6, hauta: 3.5, matala: .8 }, taimen: { _: 4 }, siika: { _: 2.2 }, harjus: { _: 1.2 } }, skew: { rautu: { hauta: -.6 } } },
+  lohijoki: { scene: { near: [], far: false }, guide: 300, lappi: true, fly: true, tippet: 12, ff: ['taimen', 'lohi'], flies: ['lohiperho', 'streamer'], name: 'Lohijoki', need: 'lohilupa', ds: 'Leveä ja voimakas lohijoki. Nousulohet lepäävät isojen kivien takana ja suvannon niskalla. Lohi ryntää alavirtaan: väsytä se, ennen kuin se pääsee oikeaan reunaan.',
+    zn: { niska: ['suvannon niskalla kaukana', -.2, 9.6, 'niska'], kivi: ['ison kiven takana', .1, 6.5, 'kiven tausta'] },
+    bottom: (a, m) => .8 + 2.2 * bell((m - 8) / 4), cur: m => .06 + .07 * Math.exp(-Math.pow((m - 8) / 4, 2)), zone: (a, m) => 'x',
+    fish: { taimen: { _: 1 }, lohi: { _: 1 } }, cap: { taimen: { _: 3 }, lohi: { _: 8.5 } }, skew: {},
+    lies: [[-.6, 5, .7, .2], [.1, 6.5, 1, .5], [-.35, 7.6, 1.1, .6], [-.7, 8.8, 1, .45], [-.2, 9.6, 1.6, .85], [.35, 9, 1.2, .6]],
+    tips: ['Lohi ottaa harvoin: sama kala voi vaatia monta heittoa. Lohiperho on paras, streamer toimii välillä.', 'Suurimmat lohet lepäävät niskalla kaukana vasemmalla.', 'Lohi ryntää alavirtaan eli oikealle. Kun se pysähtyy, vedä: silloin saat sen takaisin ylävirtaan. Jos se pääsee ruudun oikeaan reunaan, se karkaa.', 'Lohiperuke kestää enintään 12 kg, ja vain jos oma siimasi kestää saman verran. Hanki vahvin siima ennen kuin yrität yli kymmenen kilon lohta.'] }
 };
-const SPOT_ORDER = ['laituri', 'kivikko', 'kaisla', 'joki', 'selka', 'karikot', 'syvanne', 'luodot'];
+const SPOT_ORDER = ['laituri', 'kivikko', 'kaisla', 'joki', 'selka', 'karikot', 'syvanne', 'luodot', 'puro', 'suvanto', 'koski', 'tunturi', 'lohijoki'];
 
 // Kalatehtävät: jokaisella paikalla on neljä tehtävää kerrallaan, ja kaikki ne voi tehdä sillä paikalla.
 // give = tuo kalat [laji tai '*', kpl, vähimmäispaino, enimmäispaino], kg = tuo kiloja [laji tai '*', kg], kinds = tuo n eri lajia,
@@ -324,7 +383,56 @@ const TASKS = [
   { id: 'd12', spot: 'syvanne', who: 'Kyläjuhlan emäntä', t: 'Kahdenkymmenen kilon saalis', ic: 'kuha', ds: 'Saa yhteensä kaksikymmentä kiloa kalaa. Kaloja ei tarvitse tuoda.', on: 'catch', n: 20, unit: 'kg', if: e => true, add: e => e.w, pay: 200 },
   { id: 'u11', spot: 'luodot', who: 'Kalamies-Reiska', t: 'Kolme isoa haukea', ic: 'hauki', ds: 'Saa kolme haukea, jotka painavat kukin yli neljä kiloa.', on: 'catch', n: 3, if: e => e.key === 'hauki' && e.w >= 4, pay: 250 },
   { id: 'u12', spot: 'luodot', who: 'Kalakerhon Ville', t: 'Uistinmestari', ic: 'lusikka', ds: 'Saa kala neljällä eri uistimella.', on: 'catch', n: 4, if: e => e.lure, uniq: e => e.bait, pay: 200, ok: g => g.own.virveli },
-  { id: 'u13', spot: 'luodot', who: 'Kalamies-Reiska', t: 'Ennätyshauki', ic: 'hauki', ds: 'Paranna omaa haukiennätystäsi.', on: 'catch', n: 1, if: e => e.key === 'hauki' && e.rec && !e.first, pay: 120 }
+  { id: 'u13', spot: 'luodot', who: 'Kalamies-Reiska', t: 'Ennätyshauki', ic: 'hauki', ds: 'Paranna omaa haukiennätystäsi.', on: 'catch', n: 1, if: e => e.key === 'hauki' && e.rec && !e.first, pay: 120 },
+  // Lappi: Tunturipuro
+  { id: 'p1', spot: 'puro', who: 'Erämaakämpän Aslak', t: 'Harjuspaisti nuotiolle', give: [['harjus', 2, .3]], pay: 90 },
+  { id: 'p2', spot: 'puro', who: 'Kalastuksenvalvoja Inga', t: 'Ensimmäinen perhokala', ic: 'harjus', ds: 'Saa kala perholla. Laske perho renkaan vasemmalle puolelle ja anna virran tuoda se kalalle.', on: 'catch', n: 1, if: e => true, pay: 40, once: true },
+  { id: 'p3', spot: 'puro', who: 'Erämaakämpän Aslak', t: 'Pintaperholla kolme', ic: 'pintaperho', ds: 'Saa kolme kalaa pintaperholla.', on: 'catch', n: 3, if: e => e.bait === 'pintaperho', pay: 80 },
+  { id: 'p4', spot: 'puro', who: 'Poromies Niila', t: 'Tunturipuron taimen', ic: 'taimen', ds: 'Saa taimen, joka painaa yli 800 g. Isoimmat asuvat suvannossa ison kiven takana.', on: 'catch', n: 1, if: e => e.key === 'taimen' && e.w >= .8, pay: 120 },
+  { id: 'p5', spot: 'puro', who: 'Poromies Niila', t: 'Kolme kiloa purosta', ic: 'harjus', ds: 'Saa yhteensä kolme kiloa kalaa. Kaloja ei tarvitse tuoda.', on: 'catch', n: 3, unit: 'kg', if: e => true, add: e => e.w, pay: 100 },
+  { id: 'p6', spot: 'puro', who: 'Kalastuksenvalvoja Inga', t: 'Nymfillä kaksi', ic: 'nymfi', ds: 'Saa kaksi kalaa nymfillä.', on: 'catch', n: 2, if: e => e.bait === 'nymfi', pay: 70 },
+  { id: 'p7', spot: 'puro', who: 'Erämaakämpän Aslak', t: 'Iso harjus', ic: 'harjus', ds: 'Saa harjus, joka painaa yli 600 g.', on: 'catch', n: 1, if: e => e.key === 'harjus' && e.w >= .6, pay: 110 },
+  { id: 'p8', spot: 'puro', who: 'Poromies Niila', t: 'Neljä putkeen', ic: 'rod', ds: 'Saa neljä kalaa peräkkäin. Säikytetty, ohi mennyt tai karannut kala katkaisee sarjan.', on: 'catch', n: 4, streak: true, if: e => true, pay: 130 },
+  // Jokisuvanto (Lappi): onki ja uistin
+  { id: 'sv1', spot: 'suvanto', who: 'Erämaakämpän Aslak', t: 'Harjuskeitto', give: [['harjus', 3]], pay: 110 },
+  { id: 'sv2', spot: 'suvanto', who: 'Poromies Niila', t: 'Suvannon hauki', ic: 'hauki', ds: 'Saa hauki, joka painaa yli 3 kg. Ruohikon reuna oikealla on haukien paikka.', on: 'catch', n: 1, if: e => e.key === 'hauki' && e.w >= 3, pay: 150 },
+  { id: 'sv3', spot: 'suvanto', who: 'Kodan emäntä Máret', t: 'Savusiikaa kodalle', give: [['siika', 2, .5]], pay: 130 },
+  { id: 'sv4', spot: 'suvanto', who: 'Kalastuksenvalvoja Inga', t: 'Uistintaimen', ic: 'taimen', ds: 'Saa taimen uistimella. Niva vasemmalla ja syvä monttu ovat taimenen paikkoja.', on: 'catch', n: 1, if: e => e.key === 'taimen' && e.lure, pay: 170, ok: g => g.own.virveli },
+  { id: 'sv5', spot: 'suvanto', who: 'Kodan emäntä Máret', t: 'Neljää sorttia', kinds: 4, pay: 120 },
+  { id: 'sv6', spot: 'suvanto', who: 'Poromies Niila', t: 'Yöttömän yön kalat', ic: 'harjus', ds: 'Saa kolme kalaa yöllä, kun aurinko ei laske.', on: 'catch', n: 3, if: e => e.tod === 'yo', pay: 90 },
+  { id: 'sv7', spot: 'suvanto', who: 'Erämaakämpän Aslak', t: 'Viisi kiloa kylään', kg: ['*', 5], pay: 140 },
+  { id: 'sv8', spot: 'suvanto', who: 'Kodan emäntä Máret', t: 'Made keskiyön auringossa', ic: 'made', ds: 'Saa made. Se ottaa yöllä pohjasta syvässä montussa.', on: 'catch', n: 1, if: e => e.key === 'made', pay: 120 },
+  { id: 'sv9', spot: 'suvanto', who: 'Erämaakämpän Aslak', t: 'Katiska suvantoon', ic: 'katiska', ds: 'Koe katiska, jossa on vähintään kaksi kalaa.', on: 'trap', n: 1, if: e => e.n >= 2, pay: 100, ok: g => g.own.katiska },
+  // Kahlaajankoski (Lappi): perho
+  { id: 'ko1', spot: 'koski', who: 'Koskiopas Sammeli', t: 'Kosken harjus', ic: 'harjus', ds: 'Saa harjus, joka painaa yli 900 g.', on: 'catch', n: 1, if: e => e.key === 'harjus' && e.w >= .9, pay: 150 },
+  { id: 'ko2', spot: 'koski', who: 'Koskiopas Sammeli', t: 'Koskitaimen', ic: 'taimen', ds: 'Saa taimen, joka painaa yli 2 kg. Isoimmat asuvat alavirran montussa oikealla.', on: 'catch', n: 1, if: e => e.key === 'taimen' && e.w >= 2, pay: 220 },
+  { id: 'ko3', spot: 'koski', who: 'Kalastuksenvalvoja Inga', t: 'Streamerilla kaksi', ic: 'streamer', ds: 'Saa kaksi kalaa streamerilla.', on: 'catch', n: 2, if: e => e.bait === 'streamer', pay: 140 },
+  { id: 'ko4', spot: 'koski', who: 'Poromies Niila', t: 'Viisi kiloa koskesta', ic: 'taimen', ds: 'Saa yhteensä viisi kiloa kalaa. Kaloja ei tarvitse tuoda.', on: 'catch', n: 5, unit: 'kg', if: e => true, add: e => e.w, pay: 160 },
+  { id: 'ko5', spot: 'koski', who: 'Kodan emäntä Máret', t: 'Harjukset savuun', give: [['harjus', 3, .4]], pay: 150 },
+  { id: 'ko6', spot: 'koski', who: 'Koskiopas Sammeli', t: 'Viisi putkeen', ic: 'rod', ds: 'Saa viisi kalaa peräkkäin. Säikytetty, ohi mennyt tai karannut kala katkaisee sarjan.', on: 'catch', n: 5, streak: true, if: e => true, pay: 190 },
+  { id: 'ko7', spot: 'koski', who: 'Poromies Niila', t: 'Kolme taimenta', ic: 'taimen', ds: 'Saa kolme taimenta.', on: 'catch', n: 3, if: e => e.key === 'taimen', pay: 200 },
+  // Tunturijärvi (Lappi): onki, uistin ja verkot
+  { id: 'tj1', spot: 'tunturi', who: 'Erämaakämpän Aslak', t: 'Rautua nuotiolle', give: [['rautu', 2]], pay: 160 },
+  { id: 'tj2', spot: 'tunturi', who: 'Poromies Niila', t: 'Punavatsa', ic: 'rautu', ds: 'Saa rautu, joka painaa yli 2 kg. Isot uivat syvässä haudassa vasemmalla.', on: 'catch', n: 1, if: e => e.key === 'rautu' && e.w >= 2, pay: 240 },
+  { id: 'tj3', spot: 'tunturi', who: 'Kodan emäntä Máret', t: 'Tunturisiikaa', give: [['siika', 3]], pay: 170 },
+  { id: 'tj4', spot: 'tunturi', who: 'Kalastuksenvalvoja Inga', t: 'Uistimella neljä', ic: 'lusikka', ds: 'Saa neljä kalaa uistimella.', on: 'catch', n: 4, if: e => e.lure, pay: 150, ok: g => g.own.virveli },
+  { id: 'tj5', spot: 'tunturi', who: 'Erämaakämpän Aslak', t: 'Verkot tunturijärveen', ic: 'verkot', ds: 'Koe verkot, joissa on vähintään neljä kalaa.', on: 'net', n: 1, if: e => e.n >= 4, pay: 180, ok: g => g.own.verkot },
+  { id: 'tj6', spot: 'tunturi', who: 'Kodan emäntä Máret', t: 'Kahdeksan kiloa kylään', kg: ['*', 8], pay: 220 },
+  { id: 'tj7', spot: 'tunturi', who: 'Poromies Niila', t: 'Syvän kalat', ic: 'rautu', ds: 'Saa kolme kalaa yli viiden metrin syvyydestä.', on: 'catch', n: 3, if: e => e.depth >= 5, pay: 170, ok: g => g.maxDepth >= 6 || g.own.virveli },
+  { id: 'tj8', spot: 'tunturi', who: 'Kalastuksenvalvoja Inga', t: 'Neljää sorttia tunturista', kinds: 4, pay: 180 },
+  // Lohijoki (Lappi): perho ja lohi
+  { id: 'lo1', spot: 'lohijoki', who: 'Lohimestari Biret', t: 'Ensimmäinen lohi', ic: 'lohi', ds: 'Saa lohi. Laske lohiperho kalan vasemmalle puolelle ja ole kärsivällinen: lohi ottaa harvoin.', on: 'catch', n: 1, if: e => e.key === 'lohi', pay: 250, once: true },
+  { id: 'lo2', spot: 'lohijoki', who: 'Lohimestari Biret', t: 'Joen kuningas', ic: 'lohi', ds: 'Saa lohi, joka painaa yli 10 kg. Suurimmat lepäävät niskalla kaukana vasemmalla. Tarvitset vahvimman siiman.', on: 'catch', n: 1, if: e => e.key === 'lohi' && e.w >= 10, gift: 'finale2', gt: 'Koko jokivarsi kuuli siitä.', once: true },
+  { id: 'lo3', spot: 'lohijoki', who: 'Koskiopas Sammeli', t: 'Iso jokitaimen', ic: 'taimen', ds: 'Saa taimen, joka painaa yli 2,5 kg.', on: 'catch', n: 1, if: e => e.key === 'taimen' && e.w >= 2.5, pay: 220 },
+  { id: 'lo4', spot: 'lohijoki', who: 'Kalastuksenvalvoja Inga', t: 'Lohiperholla kaksi', ic: 'lohiperho', ds: 'Saa kaksi kalaa lohiperholla.', on: 'catch', n: 2, if: e => e.bait === 'lohiperho', pay: 200 },
+  { id: 'lo5', spot: 'lohijoki', who: 'Poromies Niila', t: 'Viisitoista kiloa', ic: 'lohi', ds: 'Saa yhteensä viisitoista kiloa kalaa. Kaloja ei tarvitse tuoda.', on: 'catch', n: 15, unit: 'kg', if: e => true, add: e => e.w, pay: 300 },
+  { id: 'lo6', spot: 'lohijoki', who: 'Kodan emäntä Máret', t: 'Lohi savustamoon', give: [['lohi', 1]], pay: 260 },
+  { id: 'lo7', spot: 'lohijoki', who: 'Koskiopas Sammeli', t: 'Kolme jokitaimenta', ic: 'taimen', ds: 'Saa kolme taimenta.', on: 'catch', n: 3, if: e => e.key === 'taimen', pay: 210 },
+  // Pyydystehtävät järvellä: tulevat tarjolle, kun katiska tai verkot on hankittu
+  { id: 'lk1', spot: 'laituri', who: 'Pappa', t: 'Katiskamies', ic: 'katiska', ds: 'Koe katiska, jossa on vähintään kolme kalaa. Syötit kupissa ja pitkä odotus auttavat.', on: 'trap', n: 1, if: e => e.n >= 3, pay: 30, ok: g => g.own.katiska },
+  { id: 'ak1', spot: 'kaisla', who: 'Suutari-Sulo', t: 'Katiska kaislikkoon', ic: 'katiska', ds: 'Koe katiska, jonka saalis painaa yhteensä yli 1,5 kg.', on: 'trap', n: 1, if: e => e.kg >= 1.5, pay: 60, ok: g => g.own.katiska },
+  { id: 'sn1', spot: 'selka', who: 'Verkko-Väinö', t: 'Verkot selälle', ic: 'verkot', ds: 'Koe verkot, joissa on vähintään viisi kalaa.', on: 'net', n: 1, if: e => e.n >= 5, pay: 80, ok: g => g.own.verkot },
+  { id: 'dn1', spot: 'syvanne', who: 'Verkko-Väinö', t: 'Syvänteen verkkosaalis', ic: 'verkot', ds: 'Koe verkot, joiden saalis painaa yhteensä yli 6 kg.', on: 'net', n: 1, if: e => e.kg >= 6, pay: 120, ok: g => g.own.verkot }
 ];
 // Rantojen tehtävät maksavat puolitoistakertaisesti, jotta raha karttuu tehtävistä eikä pelkästä toistosta
 TASKS.forEach(t => { if (t.pay && /^[lkaj]\d/.test(t.id)) t.pay = Math.round(t.pay * 1.5); });

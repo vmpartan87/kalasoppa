@@ -62,11 +62,17 @@ const Sfx = (() => {
     if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan || 0; g.connect(pn); pn.connect(birdBus); } else g.connect(birdBus); // jokainen lintu laulaa omasta suunnastaan
     src.start(ctx.currentTime + (delay || 0)); return buf.duration + (delay || 0); }
   const sing = (name, v) => { const pan = R(-.85, .85); let len = playSnd(name, v, 0, pan); if (len && name === 'tali') { const n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) len = playSnd(name, v, len + R(.5, 1.6), pan); } // talitiainen toistaa lyhyttä säettään
+    else if (len && name === 'jarripeippo' && Math.random() < .7) len = playSnd(name, v, len + R(2, 4), pan); // järripeipon rääkäisy toistuu harvakseltaan
     if (len) return len; const f = BIRDS[FALLBACK[name] || name]; if (!f) return 0; out = birdBus; len = f(v * .14); out = null; return len; };
   function birdTick() {
     let wait = 6;
     if (ctx && ctx.state === 'running' && !document.hidden && !muted) {
-      if (scene === 'aamu') { wait = sing(pick(['tali', 'peippo', 'pajulintu', 'tiltaltti', 'mustarastas', 'laulurastas', 'peippo', 'pajulintu']), R(.16, .34)) + R(.6, 2.6);
+      if (scene.slice(0, 2) === 'l_') { const sc0 = scene, tod = scene.slice(2), again = (l, lo, hi) => { if (Math.random() < .35) setTimeout(() => { if (ctx.state === 'running' && !muted && scene === sc0) sing(pick(l), R(lo, hi)); }, R(500, 2200)); }; // Lappi: tunturikoivikon ja jänkien linnut
+        if (tod === 'aamu') { wait = sing(pick(['sinirinta', 'pajulintu', 'jarripeippo', 'punakylkirastas', 'liro', 'sinirinta', 'pajulintu', 'riekko']), R(.16, .32)) + R(.8, 3); again(['pajulintu', 'jarripeippo', 'liro'], .07, .15); }
+        else if (tod === 'paiva') wait = sing(pick(['pajulintu', 'jarripeippo', 'kapustarinta', 'liro', 'pajulintu']), R(.12, .24)) + R(4, 9);
+        else if (tod === 'ilta') { wait = sing(pick(['punakylkirastas', 'sinirinta', 'kapustarinta', 'kaki', 'punakylkirastas', 'sinirinta']), R(.15, .28)) + R(2.5, 7); again(['kapustarinta', 'pajulintu'], .06, .13); }
+        else wait = sing(pick(['kapustarinta', 'punakylkirastas', 'riekko', 'kuikka', 'kapustarinta', 'sinirinta']), R(.14, .26)) + R(6, 14); } // yötön yö: linnut laulavat harvakseltaan läpi yön
+      else if (scene === 'aamu') { wait = sing(pick(['tali', 'peippo', 'pajulintu', 'tiltaltti', 'mustarastas', 'laulurastas', 'peippo', 'pajulintu']), R(.16, .34)) + R(.6, 2.6);
         if (Math.random() < .4) setTimeout(() => { if (ctx.state === 'running' && !muted && scene === 'aamu') sing(pick(['tali', 'pajulintu', 'tiltaltti', 'peippo', 'laulurastas']), R(.07, .16)); }, R(400, 1800)); }
       else if (scene === 'paiva') wait = sing(pick(['peippo', 'pajulintu', 'tali', 'tiltaltti', 'peippo']), R(.12, .26)) + R(4, 9);
       else if (scene === 'ilta') wait = (Math.random() < .6 ? sing('kaki', R(.22, .36)) : sing(pick(['laulurastas', 'mustarastas', 'laulurastas']), R(.14, .26))) + R(4, 10);

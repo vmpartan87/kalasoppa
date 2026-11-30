@@ -40,5 +40,11 @@ Lintujen äänet ovat aitoja äänityksiä palvelusta [xeno-canto.org](https://x
 | Laulurastas | Tero Linjama | [XC346471](https://xeno-canto.org/346471) |
 | Mustarastas | Niclas Backstrom | [XC1103351](https://xeno-canto.org/1103351) |
 | Kuikka | Stanislas Wroza | [XC1167822](https://xeno-canto.org/1167822) |
+| Sinirinta | Tero Linjama | [XC346056](https://xeno-canto.org/346056) |
+| Järripeippo | Stanislas Wroza | [XC1168169](https://xeno-canto.org/1168169) |
+| Kapustarinta | Stanislas Wroza | [XC1167393](https://xeno-canto.org/1167393) |
+| Riekko | Stanislas Wroza | [XC1167972](https://xeno-canto.org/1167972) |
+| Punakylkirastas | Stanislas Wroza | [XC1168613](https://xeno-canto.org/1168613) |
+| Liro | Stanislas Wroza | [XC1168094](https://xeno-canto.org/1168094) |
 
 Muut äänet (kela, loiskeet, laineet) on tehty pelissä syntetisoimalla.
