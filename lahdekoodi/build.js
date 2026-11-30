@@ -9,5 +9,6 @@ function make(out, { test, title, head }) {
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log(out, (fs.statSync(out).size / 1024).toFixed(1) + ' kB');
 }
 const root = process.argv[2] || path.join(__dirname, '..');
-make(path.join(root, 'index.html'), { test: false, title: 'Kalasoppa' });
-make(path.join(root, 'testi', 'index.html'), { test: true, title: 'Kalasoppa testi' });
+const HEAD = '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" type="image/png" href="icon-192.png">'; // kotinäytön kuvake: tiedostot ovat samassa kansiossa kuin index.html
+make(path.join(root, 'index.html'), { test: false, title: 'Kalasoppa', head: HEAD });
+make(path.join(root, 'testi', 'index.html'), { test: true, title: 'Kalasoppa testi', head: HEAD });

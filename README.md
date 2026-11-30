@@ -6,6 +6,7 @@ Kalastuspeli puhelimelle. Koko peli on yhdessä tiedostossa, eikä se tarvitse p
 
 - `index.html` – varsinainen peli.
 - `testi/index.html` – testiversio. Sama peli, mutta valikossa (i) on testityökalut: lisää rahaa, avaa kaikki paikat, kaikki välineet ja niin edelleen.
+- `icon-180.png`, `icon-192.png`, `icon-512.png` ja `manifest.webmanifest` – kotinäytön kuvake ja sovelluksen tiedot. Testiversiolla on omansa `testi`-kansiossa.
 - `lahdekoodi/` – lähdekoodi. Tätä ei tarvita pelaamiseen.
 
 ## GitHub Pages
@@ -13,6 +14,8 @@ Kalastuspeli puhelimelle. Koko peli on yhdessä tiedostossa, eikä se tarvitse p
 1. Vie tämän kansion sisältö sellaisenaan GitHub-repositorioon.
 2. Avaa repositorion Settings → Pages ja valitse lähteeksi päähaara ja juurikansio.
 3. Peli löytyy osoitteesta `https://<käyttäjä>.github.io/<repo>/` ja testiversio osoitteesta `.../testi/`.
+
+Pelin saa puhelimen kotinäytölle kuvakkeeksi: avaa osoite iPhonen Safarissa, paina Jaa-painiketta ja valitse "Lisää Koti-valikkoon". Androidin Chromessa sama löytyy valikosta kohdasta "Lisää aloitusnäytölle".
 
 Tallennus on selaimen muistissa laitekohtaisesti. Pelillä ja testiversiolla on omat tallennuksensa.
 
