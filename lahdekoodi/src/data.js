@@ -118,7 +118,8 @@ const RODS = [
 const LINES = [
   { mm: '0,16', kg: 1 }, { mm: '0,18', kg: 1.5, price: 15 }, { mm: '0,22', kg: 2.2, price: 35 },
   { mm: '0,25', kg: 3, price: 70 }, { mm: '0,30', kg: 4.5, price: 130 }, { mm: '0,35', kg: 7, price: 240 },
-  { mm: '0,40', kg: 10, price: 300 }, { mm: '0,50', kg: 15, price: 600 }
+  { mm: '0,40', kg: 10, price: 300 }, { mm: '0,50', kg: 15, price: 600 },
+  { mm: '0,45', kg: 25, price: 800, grace: 1.4, name: 'Punottu siima', ds: 'Venymätön kuitusiima: sietää ylikiristystä selvästi pidempään ennen kuin katkeaa. Tehty järven suurimmille.' } // grace: kauanko siima kestää punaisella (tavallinen 0,85 s)
 ];
 const GEAR = [
   { id: 'sumppu', name: 'Sumppu', price: 50, ds: 'Verkkopussi, jossa saalis pysyy vedessä tuoreena. Mukaan mahtuu 15 kg (ämpäriin 5 kg).', icon: 'keepnet' },

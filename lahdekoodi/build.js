@@ -1,7 +1,7 @@
 // Kokoaa Kalasopan yhdeksi HTML-tiedostoksi: node build.js
 // Tuottaa ../index.html (tavallinen) ja ../testi/index.html (testiversio, jossa valikossa on testityökalut).
 const fs = require('fs'), path = require('path');
-const js = ['base', 'art', 'sounds', 'audio', 'data', 'soppa'].map(f => fs.readFileSync(path.join(__dirname, 'src', f + '.js'), 'utf8')).join('\n');
+const js = ['base', 'art', 'sounds', 'audio', 'juhla', 'data', 'soppa'].map(f => fs.readFileSync(path.join(__dirname, 'src', f + '.js'), 'utf8')).join('\n');
 if (js.includes('</script')) throw new Error('script close in js');
 const tpl = fs.readFileSync(path.join(__dirname, 'src', 'index.tpl.html'), 'utf8');
 function make(out, { test, title, head }) {
