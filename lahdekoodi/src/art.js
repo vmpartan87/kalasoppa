@@ -38,7 +38,10 @@ const Art = (() => {
     body: [[0, '#2a2416'], [.3, '#5a4a26'], [.55, '#8a7440'], [.8, '#c9b47a'], [1, '#efe2b4']], fin: ['#6a5a34', '#32280f'], dfin: ['#5a4a2a', '#2a200c'], line: '#140f06' };
   FA.harjus = { H: 14.5, Hb: 12, peak: 5.5, pH: 7.5, headK: .52, jawK: .44, snoutY: 1.4, tail: 15, fork: 7, eye: [37, -3.2, 3.4], iris: ['#f2e2a0', '#8a7a3a'], shape: 'taimen', plain: true,
     body: [[0, '#3a3a52'], [.26, '#6f7494'], [.5, '#a9aec6'], [.78, '#dfe2ee'], [1, '#f6f6fb']], fin: ['#b0527a', '#5a2a4a'], dfin: ['#8a4a8a', '#3a2052'], line: '#16162a' };
-  FA.vanhin = FA.hauki;
+  // Järven vanhin: vanha ja vihainen hauki, tummempi ja tukevampi kuin muut, suupielessä vuosien varrella katkenneita uistimia
+  FA.vanhin = Object.assign({}, FA.hauki, { elder: true, H: 14.2, Hb: 13.4, headK: .36, jawK: .42, eye: [31, -5.4, 3.9],
+    body: [[0, '#142410'], [.3, '#33501c'], [.58, '#6a7f31'], [.8, '#c2bc76'], [1, '#ece2bc']], fin: ['#b5552a', '#632712'], dfin: ['#a4552c', '#54230f'], line: '#0a1206' });
+  FA.vanhinX = Object.assign({}, FA.vanhin, { shape: 'vanhin', dead: true }); // kyläjuhlan telineessä: silmän tilalla rasti
   FA.rautu = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .6, jawK: .5, snoutY: 1.5, tail: 15, fork: 4.5, eye: [36, -4.2, 3.6], iris: ['#fff0b0', '#b08a3a'], shape: 'taimen', plain: true,
     body: [[0, '#1f3a2c'], [.28, '#4a705a'], [.5, '#c9a25a'], [.74, '#f08444'], [1, '#ffb27a']], fin: ['#ff7a3a', '#c23a14'], dfin: ['#5a7a62', '#22402c'], line: '#0c1a12' };
   FA.lohi = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .56, jawK: .5, snoutY: 1.6, tail: 16, fork: 5, eye: [36, -4.4, 3.4], iris: ['#f4f8ff', '#8fa4b4'], shape: 'taimen', plain: true,
@@ -171,7 +174,41 @@ const Art = (() => {
     g.fillStyle = rg(g, ex - 1, ey - 1, .5, ex, ey, er, [[0, A.iris[0]], [1, A.iris[1]]]); g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
     g.fillStyle = '#05080a'; g.beginPath(); g.arc(ex + .3, ey, er * .56, 0, TAU); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - er * .3, ey - er * .36, er * .26, 0, TAU); g.fill();
+    if (A.elder) elder(g, A);
     g.restore();
+  }
+  function elder(g, A) {
+    const [ex, ey, er] = A.eye, sy = A.snoutY;
+    // arvet kyljessä ja kiduskannessa
+    g.strokeStyle = 'rgba(246,226,204,.82)'; g.lineWidth = .9; [[-4, -8, 3, -1.5], [-.5, -9, 6.5, -2.5], [-24, -3, -18, 2.5], [19, 4, 23, 8]].forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); });
+    g.strokeStyle = 'rgba(60,20,14,.5)'; g.lineWidth = .4; [[-4.6, -7.4, 2.4, -.9], [-1.1, -8.4, 5.9, -1.9]].forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); });
+    if (A.dead) { g.fillStyle = '#e9e4d0'; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(ex - er * .62, ey - er * .62); g.lineTo(ex + er * .62, ey + er * .62); g.moveTo(ex + er * .62, ey - er * .62); g.lineTo(ex - er * .62, ey + er * .62); g.stroke(); } else {
+    // silmä: hehkuva iiris, kapea pupilli ja vihainen kulma
+    g.fillStyle = rg(g, ex - 1, ey - 1, .5, ex, ey, er, [[0, '#ffd83a'], [.6, '#f08a14'], [1, '#b3250a']]); g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
+    g.fillStyle = '#05080a'; g.beginPath(); g.ellipse(ex + .6, ey + .5, er * .3, er * .6, .2, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - er * .42, ey + er * .18, er * .2, 0, TAU); g.fill();
+    g.save(); bodyPath(g, A); g.clip(); g.fillStyle = '#1a2c10'; g.beginPath(); g.moveTo(ex - er - 2.4, ey - er - 1.3); g.lineTo(ex + er + 2.4, ey - er * .12); g.lineTo(ex + er + 2.4, ey - er - 2.6); g.lineTo(ex - er - 2.4, ey - er - 2.8); g.closePath(); g.fill(); g.restore();
+    g.strokeStyle = A.line; g.lineWidth = 2.2; g.beginPath(); g.moveTo(ex - er - 2.2, ey - er - 1.5); g.lineTo(ex + er + 2.2, ey - er * .2); g.stroke();
+    }
+    // irvistävä suu ja hampaat, alaleuka työntyy eteen
+    g.fillStyle = lg(g, 0, sy + 3, 0, sy + 8.4, [[0, '#cfc98a'], [1, '#f4ecc6']]); g.beginPath(); g.moveTo(51.6, sy + 3.2); g.lineTo(36.2, sy + 4.4); g.quadraticCurveTo(37.5, sy + 8.2, 45, sy + 8); g.quadraticCurveTo(50.5, sy + 7.4, 51.6, sy + 3.2); g.closePath(); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#3a0a0c'; g.beginPath(); g.moveTo(50.6, sy + .1); g.quadraticCurveTo(43, sy + 2.2, 35.6, sy + 1.2); g.lineTo(36.4, sy + 4.9); g.lineTo(50.8, sy + 3.9); g.closePath(); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#fffdf0'; [[48.6, .7], [46.2, 1.2], [43.7, 1.6], [41.2, 1.8], [38.7, 1.7]].forEach(p => { g.beginPath(); g.moveTo(p[0] - .9, sy + p[1]); g.lineTo(p[0] + .9, sy + p[1]); g.lineTo(p[0] - .2, sy + p[1] + 1.9); g.fill(); });
+    [[49.4, 3.9], [47, 4.1], [44.6, 4.3], [42.2, 4.5], [39.8, 4.6]].forEach(p => { g.beginPath(); g.moveTo(p[0] - .8, sy + p[1]); g.lineTo(p[0] + .8, sy + p[1]); g.lineTo(p[0] + .2, sy + p[1] - 1.7); g.fill(); });
+    const stub = pts => { g.strokeStyle = 'rgba(236,246,252,.9)'; g.lineWidth = .55; g.beginPath(); g.moveTo(pts[0], pts[1]); g.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); g.stroke(); };
+    // uistin 1: kultainen lusikka suupielessä, katkennut siima perässä
+    g.save(); g.translate(36.6, sy + 4.4); g.rotate(.3); g.lineCap = 'round';
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .8; g.beginPath(); g.moveTo(.6, -1.4); g.lineTo(0, 2); g.stroke(); g.beginPath(); g.arc(0, 2.9, .9, 0, TAU); g.stroke();
+    g.fillStyle = lg(g, -2.6, 0, 2.6, 0, [[0, '#a8741a'], [.4, '#ffe680'], [1, '#c98a1e']]); g.beginPath(); g.moveTo(0, 3.7); g.bezierCurveTo(3.4, 6, 3, 12.4, 0, 14); g.bezierCurveTo(-3, 12.4, -3.4, 6, 0, 3.7); g.fill(); g.strokeStyle = '#5a3c06'; g.lineWidth = .6; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-.9, 6); g.quadraticCurveTo(-1.7, 9, -.8, 11.6); g.stroke(); g.fillStyle = '#e2452f'; g.beginPath(); g.arc(0, 12.2, .9, 0, TAU); g.fill();
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .7; g.beginPath(); g.arc(0, 14.8, .8, 0, TAU); g.stroke(); stub([0, 15.6, -1, 19, -6, 16.5, -6.5, 20.5]); g.restore();
+    // uistin 2: oranssi vaappu alaleuassa
+    g.save(); g.translate(46.4, sy + 7.6); g.rotate(-.22); g.lineCap = 'round';
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .8; g.beginPath(); g.moveTo(-.4, -1.6); g.lineTo(0, 1.4); g.stroke(); g.beginPath(); g.arc(0, 2.1, .8, 0, TAU); g.stroke();
+    g.fillStyle = 'rgba(214,236,246,.85)'; g.beginPath(); g.moveTo(.6, 3.6); g.lineTo(3.9, 2.2); g.lineTo(2.4, 5.4); g.fill();
+    g.fillStyle = lg(g, -2.3, 0, 2.3, 0, [[0, '#ffffff'], [.45, '#ffd9a8'], [1, '#e8642a']]); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(3.2, 4.2, 2.8, 9.6, .6, 11.8); g.lineTo(1.9, 14); g.lineTo(-1.5, 14); g.lineTo(-.4, 11.8); g.bezierCurveTo(-2.9, 9.6, -3, 4.2, 0, 2.8); g.fill(); g.strokeStyle = '#3a1c08'; g.lineWidth = .6; g.stroke();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(.9, 4.7, .7, 0, TAU); g.fill(); g.strokeStyle = '#1f6a7a'; g.lineWidth = .7; [6.2, 7.8, 9.4].forEach(y => { g.beginPath(); g.moveTo(.6, y); g.lineTo(2.2, y - .5); g.stroke(); });
+    g.strokeStyle = '#c3d3de'; g.lineWidth = .7; g.beginPath(); g.arc(-2.6, 8.4, 1.3, -.4, 2.6); g.stroke(); stub([0, 2.9, -4, 3.4, -4.6, 8, -7.4, 6.4]); g.restore();
   }
 
   /* ---------- Symbolit (laatikko ±50) ---------- */

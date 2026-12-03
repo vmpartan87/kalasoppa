@@ -65,6 +65,11 @@ const Sfx = (() => {
     else if (len && name === 'kapytikka' && Math.random() < .6) len = playSnd(name, v, len + R(3, 6), pan); // tikka rummuttaa uudestaan hetken päästä
     else if (len && name === 'jarripeippo' && Math.random() < .7) len = playSnd(name, v, len + R(2, 4), pan); // järripeipon rääkäisy toistuu harvakseltaan
     if (len) return len; const f = BIRDS[FALLBACK[name] || name]; if (!f) return 0; out = birdBus; len = f(v * .14); out = null; live.push({ name, t0: ctx.currentTime, t1: ctx.currentTime + len }); return len; };
+  // Tausta: kun peli siirretään pois ruudulta (koti-näppäin, toinen sovellus, näytön lukitus), äänet pysäytetään kokonaan ja jatketaan palatessa.
+  // Ilman tätä Android-sovelluksena asennettu peli jatkaa laineiden ja lintujen soittamista taustalla.
+  const sleep = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, wake = () => { if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); });
+  window.addEventListener('pagehide', sleep); window.addEventListener('pageshow', wake); document.addEventListener('freeze', sleep); document.addEventListener('resume', wake);
   function birdTick() {
     let wait = 6;
     if (ctx && ctx.state === 'running' && !document.hidden && !muted && !quiet) {

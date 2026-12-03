@@ -88,6 +88,7 @@ button.pill:active,.chip:active{transform:scale(.95)}
 .item.task.ready .buy{background:linear-gradient(180deg,#f6634a,#a81d10);border-color:#ffd9a3;box-shadow:0 3px 0 #4a0a04;animation:pulse 1.1s ease-in-out infinite}
 .item.task .ds b{color:var(--kulta);font-weight:700}
 .swap{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,244,220,.55);padding:4px 2px;text-decoration:underline;text-underline-offset:2px}
+#introFish{display:block;width:min(230px,62%);height:auto;margin:2px auto 8px;filter:brightness(0) drop-shadow(0 0 12px rgba(127,216,236,.75));opacity:.9}
 .giftbox{display:grid;place-items:center;margin:4px 0}.giftbox canvas{width:110px;height:110px;filter:drop-shadow(0 0 14px rgba(242,193,78,.7))}
 .tabs{display:flex;gap:6px;margin:4px 0 8px}
 .tabs button{flex:1;padding:8px 6px;border-radius:10px;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,244,220,.3)}
@@ -306,7 +307,10 @@ const Art = (() => {
     body: [[0, '#2a2416'], [.3, '#5a4a26'], [.55, '#8a7440'], [.8, '#c9b47a'], [1, '#efe2b4']], fin: ['#6a5a34', '#32280f'], dfin: ['#5a4a2a', '#2a200c'], line: '#140f06' };
   FA.harjus = { H: 14.5, Hb: 12, peak: 5.5, pH: 7.5, headK: .52, jawK: .44, snoutY: 1.4, tail: 15, fork: 7, eye: [37, -3.2, 3.4], iris: ['#f2e2a0', '#8a7a3a'], shape: 'taimen', plain: true,
     body: [[0, '#3a3a52'], [.26, '#6f7494'], [.5, '#a9aec6'], [.78, '#dfe2ee'], [1, '#f6f6fb']], fin: ['#b0527a', '#5a2a4a'], dfin: ['#8a4a8a', '#3a2052'], line: '#16162a' };
-  FA.vanhin = FA.hauki;
+  // Järven vanhin: vanha ja vihainen hauki, tummempi ja tukevampi kuin muut, suupielessä vuosien varrella katkenneita uistimia
+  FA.vanhin = Object.assign({}, FA.hauki, { elder: true, H: 14.2, Hb: 13.4, headK: .36, jawK: .42, eye: [31, -5.4, 3.9],
+    body: [[0, '#142410'], [.3, '#33501c'], [.58, '#6a7f31'], [.8, '#c2bc76'], [1, '#ece2bc']], fin: ['#b5552a', '#632712'], dfin: ['#a4552c', '#54230f'], line: '#0a1206' });
+  FA.vanhinX = Object.assign({}, FA.vanhin, { shape: 'vanhin', dead: true }); // kyläjuhlan telineessä: silmän tilalla rasti
   FA.rautu = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .6, jawK: .5, snoutY: 1.5, tail: 15, fork: 4.5, eye: [36, -4.2, 3.6], iris: ['#fff0b0', '#b08a3a'], shape: 'taimen', plain: true,
     body: [[0, '#1f3a2c'], [.28, '#4a705a'], [.5, '#c9a25a'], [.74, '#f08444'], [1, '#ffb27a']], fin: ['#ff7a3a', '#c23a14'], dfin: ['#5a7a62', '#22402c'], line: '#0c1a12' };
   FA.lohi = { H: 15, Hb: 12.5, peak: 4, pH: 4.4, headK: .56, jawK: .5, snoutY: 1.6, tail: 16, fork: 5, eye: [36, -4.4, 3.4], iris: ['#f4f8ff', '#8fa4b4'], shape: 'taimen', plain: true,
@@ -439,7 +443,41 @@ const Art = (() => {
     g.fillStyle = rg(g, ex - 1, ey - 1, .5, ex, ey, er, [[0, A.iris[0]], [1, A.iris[1]]]); g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
     g.fillStyle = '#05080a'; g.beginPath(); g.arc(ex + .3, ey, er * .56, 0, TAU); g.fill();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - er * .3, ey - er * .36, er * .26, 0, TAU); g.fill();
+    if (A.elder) elder(g, A);
     g.restore();
+  }
+  function elder(g, A) {
+    const [ex, ey, er] = A.eye, sy = A.snoutY;
+    // arvet kyljessä ja kiduskannessa
+    g.strokeStyle = 'rgba(246,226,204,.82)'; g.lineWidth = .9; [[-4, -8, 3, -1.5], [-.5, -9, 6.5, -2.5], [-24, -3, -18, 2.5], [19, 4, 23, 8]].forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); });
+    g.strokeStyle = 'rgba(60,20,14,.5)'; g.lineWidth = .4; [[-4.6, -7.4, 2.4, -.9], [-1.1, -8.4, 5.9, -1.9]].forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); });
+    if (A.dead) { g.fillStyle = '#e9e4d0'; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(ex - er * .62, ey - er * .62); g.lineTo(ex + er * .62, ey + er * .62); g.moveTo(ex + er * .62, ey - er * .62); g.lineTo(ex - er * .62, ey + er * .62); g.stroke(); } else {
+    // silmä: hehkuva iiris, kapea pupilli ja vihainen kulma
+    g.fillStyle = rg(g, ex - 1, ey - 1, .5, ex, ey, er, [[0, '#ffd83a'], [.6, '#f08a14'], [1, '#b3250a']]); g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
+    g.fillStyle = '#05080a'; g.beginPath(); g.ellipse(ex + .6, ey + .5, er * .3, er * .6, .2, 0, TAU); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - er * .42, ey + er * .18, er * .2, 0, TAU); g.fill();
+    g.save(); bodyPath(g, A); g.clip(); g.fillStyle = '#1a2c10'; g.beginPath(); g.moveTo(ex - er - 2.4, ey - er - 1.3); g.lineTo(ex + er + 2.4, ey - er * .12); g.lineTo(ex + er + 2.4, ey - er - 2.6); g.lineTo(ex - er - 2.4, ey - er - 2.8); g.closePath(); g.fill(); g.restore();
+    g.strokeStyle = A.line; g.lineWidth = 2.2; g.beginPath(); g.moveTo(ex - er - 2.2, ey - er - 1.5); g.lineTo(ex + er + 2.2, ey - er * .2); g.stroke();
+    }
+    // irvistävä suu ja hampaat, alaleuka työntyy eteen
+    g.fillStyle = lg(g, 0, sy + 3, 0, sy + 8.4, [[0, '#cfc98a'], [1, '#f4ecc6']]); g.beginPath(); g.moveTo(51.6, sy + 3.2); g.lineTo(36.2, sy + 4.4); g.quadraticCurveTo(37.5, sy + 8.2, 45, sy + 8); g.quadraticCurveTo(50.5, sy + 7.4, 51.6, sy + 3.2); g.closePath(); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#3a0a0c'; g.beginPath(); g.moveTo(50.6, sy + .1); g.quadraticCurveTo(43, sy + 2.2, 35.6, sy + 1.2); g.lineTo(36.4, sy + 4.9); g.lineTo(50.8, sy + 3.9); g.closePath(); g.fill(); g.strokeStyle = A.line; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#fffdf0'; [[48.6, .7], [46.2, 1.2], [43.7, 1.6], [41.2, 1.8], [38.7, 1.7]].forEach(p => { g.beginPath(); g.moveTo(p[0] - .9, sy + p[1]); g.lineTo(p[0] + .9, sy + p[1]); g.lineTo(p[0] - .2, sy + p[1] + 1.9); g.fill(); });
+    [[49.4, 3.9], [47, 4.1], [44.6, 4.3], [42.2, 4.5], [39.8, 4.6]].forEach(p => { g.beginPath(); g.moveTo(p[0] - .8, sy + p[1]); g.lineTo(p[0] + .8, sy + p[1]); g.lineTo(p[0] + .2, sy + p[1] - 1.7); g.fill(); });
+    const stub = pts => { g.strokeStyle = 'rgba(236,246,252,.9)'; g.lineWidth = .55; g.beginPath(); g.moveTo(pts[0], pts[1]); g.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); g.stroke(); };
+    // uistin 1: kultainen lusikka suupielessä, katkennut siima perässä
+    g.save(); g.translate(36.6, sy + 4.4); g.rotate(.3); g.lineCap = 'round';
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .8; g.beginPath(); g.moveTo(.6, -1.4); g.lineTo(0, 2); g.stroke(); g.beginPath(); g.arc(0, 2.9, .9, 0, TAU); g.stroke();
+    g.fillStyle = lg(g, -2.6, 0, 2.6, 0, [[0, '#a8741a'], [.4, '#ffe680'], [1, '#c98a1e']]); g.beginPath(); g.moveTo(0, 3.7); g.bezierCurveTo(3.4, 6, 3, 12.4, 0, 14); g.bezierCurveTo(-3, 12.4, -3.4, 6, 0, 3.7); g.fill(); g.strokeStyle = '#5a3c06'; g.lineWidth = .6; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .8; g.beginPath(); g.moveTo(-.9, 6); g.quadraticCurveTo(-1.7, 9, -.8, 11.6); g.stroke(); g.fillStyle = '#e2452f'; g.beginPath(); g.arc(0, 12.2, .9, 0, TAU); g.fill();
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .7; g.beginPath(); g.arc(0, 14.8, .8, 0, TAU); g.stroke(); stub([0, 15.6, -1, 19, -6, 16.5, -6.5, 20.5]); g.restore();
+    // uistin 2: oranssi vaappu alaleuassa
+    g.save(); g.translate(46.4, sy + 7.6); g.rotate(-.22); g.lineCap = 'round';
+    g.strokeStyle = '#dfe9f0'; g.lineWidth = .8; g.beginPath(); g.moveTo(-.4, -1.6); g.lineTo(0, 1.4); g.stroke(); g.beginPath(); g.arc(0, 2.1, .8, 0, TAU); g.stroke();
+    g.fillStyle = 'rgba(214,236,246,.85)'; g.beginPath(); g.moveTo(.6, 3.6); g.lineTo(3.9, 2.2); g.lineTo(2.4, 5.4); g.fill();
+    g.fillStyle = lg(g, -2.3, 0, 2.3, 0, [[0, '#ffffff'], [.45, '#ffd9a8'], [1, '#e8642a']]); g.beginPath(); g.moveTo(0, 2.8); g.bezierCurveTo(3.2, 4.2, 2.8, 9.6, .6, 11.8); g.lineTo(1.9, 14); g.lineTo(-1.5, 14); g.lineTo(-.4, 11.8); g.bezierCurveTo(-2.9, 9.6, -3, 4.2, 0, 2.8); g.fill(); g.strokeStyle = '#3a1c08'; g.lineWidth = .6; g.stroke();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(.9, 4.7, .7, 0, TAU); g.fill(); g.strokeStyle = '#1f6a7a'; g.lineWidth = .7; [6.2, 7.8, 9.4].forEach(y => { g.beginPath(); g.moveTo(.6, y); g.lineTo(2.2, y - .5); g.stroke(); });
+    g.strokeStyle = '#c3d3de'; g.lineWidth = .7; g.beginPath(); g.arc(-2.6, 8.4, 1.3, -.4, 2.6); g.stroke(); stub([0, 2.9, -4, 3.4, -4.6, 8, -7.4, 6.4]); g.restore();
   }
 
   /* ---------- Symbolit (laatikko ±50) ---------- */
@@ -845,6 +883,11 @@ const Sfx = (() => {
     else if (len && name === 'kapytikka' && Math.random() < .6) len = playSnd(name, v, len + R(3, 6), pan); // tikka rummuttaa uudestaan hetken päästä
     else if (len && name === 'jarripeippo' && Math.random() < .7) len = playSnd(name, v, len + R(2, 4), pan); // järripeipon rääkäisy toistuu harvakseltaan
     if (len) return len; const f = BIRDS[FALLBACK[name] || name]; if (!f) return 0; out = birdBus; len = f(v * .14); out = null; live.push({ name, t0: ctx.currentTime, t1: ctx.currentTime + len }); return len; };
+  // Tausta: kun peli siirretään pois ruudulta (koti-näppäin, toinen sovellus, näytön lukitus), äänet pysäytetään kokonaan ja jatketaan palatessa.
+  // Ilman tätä Android-sovelluksena asennettu peli jatkaa laineiden ja lintujen soittamista taustalla.
+  const sleep = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }, wake = () => { if (ctx && ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); });
+  window.addEventListener('pagehide', sleep); window.addEventListener('pageshow', wake); document.addEventListener('freeze', sleep); document.addEventListener('resume', wake);
   function birdTick() {
     let wait = 6;
     if (ctx && ctx.state === 'running' && !document.hidden && !muted && !quiet) {
@@ -912,8 +955,8 @@ const Sfx = (() => {
   };
 })();
 
-/* ===== Juhla: animoidut loppukohtaukset (kyläjuhla ja lohitrofee) =====
-   Käyttö: const j = Juhla.play('feast' | 'trophy', canvas, { audio: AudioContext, dest: AudioNode, weight: 16.2 }); j.stop();
+/* ===== Juhla: animoidut kohtaukset (kyläjuhla, lohitrofee ja yöjuna Lappiin) =====
+   Käyttö: const j = Juhla.play('feast' | 'trophy' | 'train', canvas, { audio: AudioContext, dest: AudioNode, weight: 16.2 }); j.stop();
    Piirto on omaa canvas-koodia; kalat tulevat pelin Art.fishSprite-funktiosta. */
 const Juhla = (() => {
   const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t,
@@ -959,6 +1002,7 @@ const Juhla = (() => {
     if (P.hair === 'long') { g.fillStyle = P.hairC; g.beginPath(); g.ellipse(0, 2 * k, hr * 1.12, hr * 1.35, 0, 0, TAU); g.fill(); }
     g.fillStyle = P.skin; g.beginPath(); g.arc(0, 0, hr, 0, TAU); g.fill();
     if (P.hair && P.hair !== 'bald') { g.fillStyle = P.hairC; g.beginPath(); g.arc(0, -1.5 * k, hr * 1.03, Math.PI * 1.02, Math.PI * 1.98); g.quadraticCurveTo(0, -hr * .55, -hr * 1.02, -2 * k); g.fill(); if (P.hair === 'bun') { g.beginPath(); g.arc(0, -hr * 1.15, hr * .42, 0, TAU); g.fill(); } }
+    if (P.back) { if (P.hair === 'bald') { g.save(); g.beginPath(); g.arc(0, 0, hr, 0, TAU); g.clip(); g.fillStyle = '#f4f4f0'; g.fillRect(-hr, -5 * k, hr * 2, hr + 5 * k); g.restore(); g.fillStyle = P.skin; g.beginPath(); g.arc(-hr * .98, .5 * k, 2.5 * k, 0, TAU); g.arc(hr * .98, .5 * k, 2.5 * k, 0, TAU); g.fill(); } else if (P.hair) { g.fillStyle = P.hairC; g.beginPath(); g.arc(0, 0, hr * 1.03, 0, TAU); g.fill(); } } else {
     if (P.blush) { g.fillStyle = `rgba(232,90,70,${P.blush})`; g.beginPath(); g.arc(-6 * k, 3 * k, 3 * k, 0, TAU); g.arc(6 * k, 3 * k, 3 * k, 0, TAU); g.fill(); }
     g.strokeStyle = '#1b1208'; g.fillStyle = '#1b1208'; g.lineWidth = 1.5 * k; const F = P.face || 'smile';
     if (F === 'happy' || F === 'sing') { g.beginPath(); g.arc(-3.8 * k, -1 * k, 2 * k, Math.PI, TAU); g.stroke(); g.beginPath(); g.arc(3.8 * k, -1 * k, 2 * k, Math.PI, TAU); g.stroke(); }
@@ -972,6 +1016,7 @@ const Juhla = (() => {
     if (P.beard) { g.fillStyle = P.beard; g.beginPath(); g.moveTo(-hr * .95, 1 * k); g.quadraticCurveTo(-hr * .9, hr * 1.5, 0, hr * 1.6); g.quadraticCurveTo(hr * .9, hr * 1.5, hr * .95, 1 * k); g.quadraticCurveTo(hr * .5, 5 * k, 3.4 * k, 4.2 * k); g.quadraticCurveTo(0, 2.6 * k, -3.4 * k, 4.2 * k); g.quadraticCurveTo(-hr * .5, 5 * k, -hr * .95, 1 * k); g.fill();
       g.fillStyle = '#5a1a14'; g.beginPath(); g.ellipse(0, 6.2 * k, 2.6 * k, F === 'happy' ? 2 * k : 1.1 * k, 0, 0, TAU); g.fill(); }
     if (P.stache) { g.fillStyle = P.stache; g.beginPath(); g.ellipse(-2.8 * k, 3.4 * k, 3.4 * k, 1.5 * k, -.25, 0, TAU); g.ellipse(2.8 * k, 3.4 * k, 3.4 * k, 1.5 * k, .25, 0, TAU); g.fill(); }
+    }
     const hat = P.hat;
     if (hat === 'lippis') { g.fillStyle = P.hatC; g.beginPath(); g.arc(0, -3 * k, hr * 1.04, Math.PI, TAU); g.fill(); rr(-hr * 1.04, -4.2 * k, hr * 2.6, 3 * k, 1.5 * k); g.fill(); }
     else if (hat === 'lakki') { g.fillStyle = P.hatC; g.beginPath(); g.ellipse(0, -hr * .78, hr * 1.2, hr * .46, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(hr * .5, -hr * .5, hr * .8, hr * .2, .1, 0, TAU); g.fill(); }
@@ -1021,7 +1066,7 @@ const Juhla = (() => {
     // kalateline ja Järven vanhin
     const rx0 = W * .34, rx1 = W * .66, ry = H * .315, sway = Math.sin(t * 1.3) * .035; g.strokeStyle = '#e8e2d2'; g.lineWidth = 5 * u; g.lineCap = 'round'; [rx0, rx1].forEach(x => { g.beginPath(); g.moveTo(x, gy + 26 * u); g.lineTo(x, ry - 6 * u); g.stroke(); g.strokeStyle = '#3a3a3a'; g.lineWidth = 1.4 * u; for (let i = 0; i < 5; i++) { const y = ry + (10 + i * 16) * u; g.beginPath(); g.moveTo(x - 2.4 * u, y); g.lineTo(x + 1.6 * u, y + 1.4 * u); g.stroke(); } g.strokeStyle = '#e8e2d2'; g.lineWidth = 5 * u; });
     g.strokeStyle = '#8a5a30'; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(rx0 - 12 * u, ry); g.lineTo(rx1 + 12 * u, ry); g.stroke();
-    g.save(); g.translate(W * .5, ry); g.rotate(sway); g.strokeStyle = '#d9c9a0'; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(-W * .1, 0); g.lineTo(-W * .1, 22 * u); g.moveTo(W * .09, 0); g.lineTo(W * .09, 20 * u); g.stroke(); fish('vanhin', 0, 31 * u, W * .345, 0, 1);
+    g.save(); g.translate(W * .5, ry); g.rotate(sway); g.strokeStyle = '#d9c9a0'; g.lineWidth = 1.6 * u; g.beginPath(); g.moveTo(-W * .1, 0); g.lineTo(-W * .1, 22 * u); g.moveTo(W * .09, 0); g.lineTo(W * .09, 20 * u); g.stroke(); fish('vanhinX', 0, 31 * u, W * .345, 0, 1);
     g.fillStyle = '#6a421f'; rr(-52 * u, 52 * u, 104 * u, 24 * u, 4 * u); g.fill(); g.strokeStyle = '#3a2412'; g.lineWidth = 1.4 * u; g.stroke(); g.fillStyle = '#ffe9a8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${9.5 * u}px ${FONT}`; g.fillText('JÄRVEN VANHIN', 0, 60 * u); g.font = `700 ${10.5 * u}px ${FONT}`; g.fillText(kg(O.weight), 0, 70.5 * u); g.restore();
     // lyhtynauhat
     [[.19, .036, 0], [.228, .03, 1.7]].forEach(([y0, sag, ph], row) => { const pts = []; for (let i = 0; i <= 24; i++) { const f = i / 24, x = W * (-.03 + 1.06 * f), y = H * (y0 + sag * 4 * f * (1 - f)) + Math.sin(t * 1.4 + ph + f * 5) * 1.6 * u; pts.push([x, y]); }
@@ -1195,6 +1240,124 @@ const Juhla = (() => {
     ['E7', 'E5:1 F5:1 E5:1 D5:1 B4:2 D5:2'], ['E7', 'G#5:2 F5:1 D5:1 B4:4'], ['Am', 'A4:1 C5:1 E5:1 A5:1 C6:2 A5:2'], ['Am', 'E5:2 C5:2 A4:4'],
     ['Dm', 'F5:2 D5:1 F5:1 A5:2 F5:2'], ['Dm', 'D5:1 E5:1 F5:1 G5:1 A5:4'], ['Am', 'E5:2 C5:1 E5:1 A5:2 E5:2'], ['Am', 'C5:1 D5:1 E5:1 C5:1 A4:4'],
     ['E7', 'B4:1 D5:1 G#5:1 B5:1 G#5:2 E5:2'], ['E7', 'D5:2 B4:2 G#4:2 B4:2'], ['Am', 'A4:1 C5:1 E5:1 A5:1 E5:1 C5:1 A4:1 E4:1'], ['Am', 'A4:5 -:1 A5:2']];
+  /* ================= Yöjuna Lappiin ================= */
+  const TV = 430, TA = 4.2, TC = 13.2, TD = 4.6, T0 = 1.7, TEND = TA + TC + TD, S_END = TV * (TA / 2 + TC + TD / 2), S_B = S_END * .54; // vauhti (u/s), kiihdytys, matka ja jarrutus; S_B = napapiirin kohta
+  const eI = x => x * x * x - x * x * x * x / 2; // pehmeän kiihdytyksen integraali
+  const trainS = t => t <= 0 ? 0 : t < TA ? TV * TA * eI(t / TA) : t < TA + TC ? TV * (TA / 2 + t - TA) : (y => TV * (TA / 2 + TC + TD * (y - eI(y))))(Math.min(1, (t - TA - TC) / TD));
+  const trainV = t => t <= 0 ? 0 : t < TA ? ease(t / TA) : t < TA + TC ? 1 : 1 - ease((t - TA - TC) / TD);
+  const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], hsh = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, mod = (a, n) => ((a % n) + n) % n;
+  const spruce = (x, y, k, col) => { g.fillStyle = col; for (let i = 0; i < 4; i++) { const w = (15 - i * 3) * k, yy = y - i * 13 * k; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x, yy - 22 * k); g.lineTo(x + w, yy); g.fill(); } g.fillRect(x - 1.6 * k, y - 1, 3.2 * k, 5 * k); };
+  const birch = (x, y, k, col, trunk, r) => { g.strokeStyle = trunk; g.lineWidth = 2.6 * k; g.beginPath(); g.moveTo(x, y + 2 * k); g.quadraticCurveTo(x + (r - .5) * 10 * k, y - 12 * k, x + (r - .5) * 6 * k, y - 24 * k); g.stroke(); g.fillStyle = col; [[-7, -24, 9], [6, -27, 10], [0, -34, 9]].forEach(c => { g.beginPath(); g.arc(x + (c[0] + (r - .5) * 6) * k, y + c[1] * k, c[2] * k, 0, TAU); g.fill(); }); };
+  function reindeer(x, y, k, nod, flip) { // poro sivusta, katsoo vasemmalle; nod < 0 = pää alas laiduntamaan
+    g.save(); g.translate(x, y); g.scale((flip ? -1 : 1) * k, k); g.lineCap = 'round'; g.lineJoin = 'round';
+    const legs = [[-13, 0], [-9, 1.5], [9, 0], [13, 1.5]]; g.strokeStyle = '#5a4a3c'; g.lineWidth = 3.2; legs.forEach(l => { g.beginPath(); g.moveTo(l[0], -20); g.lineTo(l[0] + l[1], -1); g.stroke(); }); g.fillStyle = '#1b1208'; legs.forEach(l => g.fillRect(l[0] + l[1] - 2.2, -2.4, 4.4, 2.8));
+    g.fillStyle = '#e6dfd0'; g.beginPath(); g.ellipse(18.5, -30, 3.6, 5, .3, 0, TAU); g.fill();
+    g.fillStyle = '#8a7867'; g.beginPath(); g.ellipse(0, -27, 19, 10.5, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(230,223,208,.55)'; g.beginPath(); g.ellipse(2, -21.5, 13, 4.5, 0, 0, TAU); g.fill();
+    g.save(); g.translate(-15, -31); g.rotate(nod);
+    g.fillStyle = '#d9d0bf'; g.beginPath(); g.moveTo(5, 7); g.lineTo(-7, -17); g.lineTo(1, -21); g.lineTo(10, -3); g.closePath(); g.fill();
+    g.strokeStyle = '#cdbd9c'; g.lineWidth = 1.7; [[-4, 1], [-1.5, -1]].forEach(a => { g.beginPath(); g.moveTo(a[0], -25); g.quadraticCurveTo(a[0] + 8 + a[1] * 2, -36, a[0] - 2, -46); g.moveTo(a[0] + 4.6, -33.5); g.lineTo(a[0] + 10, -39); g.moveTo(a[0] + 3.4, -40); g.lineTo(a[0] + 8, -46); g.moveTo(a[0] - 1, -27.5); g.lineTo(a[0] - 7, -31); g.stroke(); });
+    g.fillStyle = '#8a7867'; g.beginPath(); g.ellipse(-8, -21, 8.5, 5.4, -.25, 0, TAU); g.fill(); g.beginPath(); g.ellipse(-.5, -25, 2, 3.8, .8, 0, TAU); g.fill();
+    g.fillStyle = '#3a2c22'; g.beginPath(); g.ellipse(-15.6, -19.2, 2.4, 2, 0, 0, TAU); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(-8.6, -22.6, 1.15, 0, TAU); g.fill();
+    g.restore(); g.restore(); }
+  function train(t, beat, O) {
+    const tt = t - T0, s = trainS(tt), v = trainV(tt), q = s / S_END, ta = tt - TEND, WU = W / u, yH = H * .5, yR = H * .76, ts = 1.25, fxl = WU / ts - 36, fx = fxl * ts; // juna piirretään suurennettuna: fxl = veturin keula junan omissa mitoissa, fx = sama ruudulla
+    const wl = ease(seg(q, .56, .8)), ni = ease(seg(q, .08, .34)), wn = ni * (1 - wl), wd = (1 - ni) * (1 - wl), dark = wn + wd * .3;
+    const C3 = (a, b, c) => { const A = hex(a), B = hex(b), C = hex(c); return `rgb(${Math.round(A[0] * wd + B[0] * wn + C[0] * wl)},${Math.round(A[1] * wd + B[1] * wn + C[1] * wl)},${Math.round(A[2] * wd + B[2] * wn + C[2] * wl)})`; };
+    const X = (wx, p) => (wx - s * p) * u, wipe = WU + 130 - (WU + 260) * seg(q, .5, .8), bw = sx => ease(seg(sx, wipe - 130, wipe + 130)); // hitaat taustakerrokset vaihtuvat Lapiksi pyyhkäisynä oikealta
+    g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash([]);
+    // taivas: iltarusko, yö ja lopuksi yötön yö
+    g.fillStyle = lg(0, 0, 0, yH + 40 * u, [[0, C3('#23305e', '#060a20', '#4f86c6')], [.55, C3('#8a5a8a', '#121a42', '#a9cde8')], [1, C3('#f2a25a', '#27325f', '#ffe2a6')]]); g.fillRect(0, 0, W, yH + 44 * u);
+    if (wn > .02) { const R = seeded(7); g.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { const x = R() * W, y = R() * yH * .94, r = (.5 + R() * 1.1) * u, tw = 1 + R() * 2; g.globalAlpha = wn * (.55 + .45 * Math.sin(t * tw + i)); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.globalAlpha = 1; }
+    const am = ni * (1 - wl), mx = W * (.8 - .34 * q), my = H * (.2 - .05 * Math.sin(q * 3.2));
+    if (am > .02) { glow(mx, my, 70 * u, '255,244,208', .3 * am); g.globalAlpha = am; g.fillStyle = '#fff4d0'; g.beginPath(); g.arc(mx, my, 15 * u, 0, TAU); g.fill(); g.fillStyle = 'rgba(190,180,150,.5)'; [[-4, -3, 3], [5, 2, 2.2], [-2, 6, 1.8]].forEach(c => { g.beginPath(); g.arc(mx + c[0] * u, my + c[1] * u, c[2] * u, 0, TAU); g.fill(); }); g.globalAlpha = 1; }
+    const sux = W * .27, suy = yH - 60 * u; if (wl > .02) { glow(sux, suy, 190 * u, '255,214,130', .4 * wl); glow(sux, suy, 60 * u, '255,244,200', .45 * wl); g.globalAlpha = seg(wl, .35, .8); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(sux, suy, 17 * u, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    g.globalAlpha = .7; g.fillStyle = C3('#d99a9a', '#1b2450', '#fff8e8'); for (let i = 0; i < 6; i++) { const x = (mod(hsh(i) * 1500 - s * .03 * (1 + i * .15) - t * 3, WU + 260) - 130) * u, y = H * (.07 + .3 * hsh(i + 9)), k = (.7 + hsh(i + 4) * .8) * u; [[-26, 0, 22, 7], [0, -4, 30, 10], [28, 1, 20, 6]].forEach(e => { g.beginPath(); g.ellipse(x + e[0] * k, y + e[1] * k, e[2] * k, e[3] * k, 0, 0, TAU); g.fill(); }); } g.globalAlpha = 1;
+    // kaukaiset vaarat ja tunturit, metsänreuna
+    const ridge = (p, base, step, hS, hN, col, snow) => { g.beginPath(); g.moveTo(-10, base + 60 * u); for (let wx = Math.floor(s * p / step) * step - step; wx <= s * p + WU + step; wx += step) { const sx = wx - s * p; g.lineTo(sx * u, base - lerp(hS(wx), hN(wx), bw(sx)) * u); } g.lineTo(W + 10, base + 60 * u); g.closePath(); g.fillStyle = col; g.fill();
+      if (snow && wl > .02) { g.save(); g.clip(); g.globalAlpha = wl; g.fillStyle = '#f6f9fc'; g.beginPath(); g.moveTo(-10, 0); g.lineTo(W + 10, 0); for (let wx = Math.ceil((s * p + WU) / 8) * 8 + 8; wx >= s * p - 16; wx -= 8) g.lineTo((wx - s * p) * u, base - (snow + (Math.round(wx / 8) % 2 ? 9 : 0) + 5 * Math.sin(wx / 23)) * u); g.closePath(); g.fill(); g.restore(); g.globalAlpha = 1; } };
+    ridge(.05, yH + 4 * u, 6, wx => 22 + 12 * Math.sin(wx / 70) + 7 * Math.sin(wx / 29 + 1), wx => 80 + 44 * Math.sin(wx / 120 + .6) + 16 * Math.sin(wx / 47 + 2), C3('#4a3f6a', '#0f1634', '#7f95ba'), 72);
+    ridge(.12, yH + 10 * u, 3, wx => 15 + 8 * Math.sin(wx / 55) + 4.5 * Math.abs(Math.sin(wx / 4.6)), wx => 13 + 9 * Math.sin(wx / 80 + 1) + 4 * Math.sin(wx / 31), C3('#2a2f52', '#0a1028', '#6f8f6c'));
+    // järvi ja sen välke, kuun ja auringon silta
+    const wy0 = yH + 8 * u, wy1 = yH + 42 * u; g.fillStyle = lg(0, wy0, 0, wy1, [[0, C3('#c98a7a', '#1a2450', '#d6eaf4')], [1, C3('#4a4a7a', '#0c1434', '#8fc0dc')]]); g.fillRect(0, wy0, W, wy1 - wy0);
+    g.lineWidth = 1.2 * u; for (let i = 0; i < 18; i++) { const x = (mod(hsh(i) * 900 - s * .2, WU + 60) - 30) * u, y = wy0 + (4 + hsh(i + 3) * 28) * u; g.strokeStyle = `rgba(255,255,255,${.16 + .12 * Math.sin(t * 2 + i)})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (8 + hsh(i + 5) * 18) * u, y); g.stroke(); }
+    [[mx, am, '255,244,208'], [sux, wl, '255,226,150']].forEach(m => { if (m[1] < .03) return; g.fillStyle = `rgba(${m[2]},${.5 * m[1]})`; for (let i = 0; i < 6; i++) { const w = (16 - i * 1.6 + Math.sin(t * 3 + i) * 3) * u; g.fillRect(m[0] - w / 2, wy0 + (5 + i * 5.4) * u, w, 1.8 * u); } });
+    g.fillStyle = lg(0, wy1, 0, yR, [[0, C3('#2f5238', '#0b1c1c', '#93a45e')], [1, C3('#1f3a2a', '#08141a', '#70864a')]]); g.fillRect(0, wy1 - 1, W, yR - wy1 + 20 * u);
+    // puurivit: etelässä kuusia ja mökkejä, napapiirin jälkeen tunturikoivuja, kotia ja poroja
+    const row = (p, by, k, sp, special) => { for (let i = Math.floor((s * p - 90) / sp); i <= Math.ceil((s * p + WU + 90) / sp); i++) { const r = hsh(i + p * 100), wx = i * sp + (r - .5) * sp * .6, x = X(wx, p), north = wx > S_B * p + WU * .9 + (hsh(i * 3 + 1) - .5) * 160 * p, kk = k * (.75 + hsh(i + 50) * .5) * u;
+        if (special && special(i, x, by, kk, north, r)) continue;
+        if (north) { if (hsh(i + 7) < .62) birch(x, by, kk, C3('#3a5a3a', '#0a1a14', '#8fb84a'), C3('#b9a9a0', '#39405a', '#f1ecde'), r); } else spruce(x, by, kk * 1.25, C3('#1c3a30', '#061218', '#2f5a3a')); } };
+    row(.3, wy1 + 8 * u, .55, 26);
+    { const x = X(S_B * .35 + WU + 60, .35), gy = wy1 + 34 * u; if (x > -220 * u && x < W + 40 * u) { const bwd = 156 * u, bh = 46 * u, by = gy - 74 * u, cx = x + bwd / 2; // napapiirin kyltti omassa lampunvalossaan
+        g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2 * u; g.setLineDash([6 * u, 6 * u]); g.beginPath(); g.moveTo(cx, gy); g.lineTo(cx - 30 * u, yR); g.stroke(); g.setLineDash([]);
+        g.fillStyle = '#5a4630'; g.fillRect(x + 16 * u, by, 5 * u, 76 * u); g.fillRect(x + bwd - 21 * u, by, 5 * u, 76 * u); g.fillStyle = '#fbf8ec'; rr(x, by, bwd, bh, 5 * u); g.fill(); g.strokeStyle = '#2a5aa8'; g.lineWidth = 3 * u; g.stroke();
+        g.fillStyle = '#1f4a94'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${21 * u}px ${DISPLAY}`; g.fillText('NAPAPIIRI', cx, by + 17 * u); g.font = `700 ${11.5 * u}px ${FONT}`; g.fillText('66° 33′ pohjoista leveyttä', cx, by + 35.5 * u);
+        g.fillStyle = '#3a3a3a'; g.fillRect(cx - 1.5 * u, by - 14 * u, 3 * u, 14 * u); g.fillStyle = '#ffe9a8'; g.beginPath(); g.ellipse(cx, by - 14 * u, 9 * u, 4 * u, 0, 0, TAU); g.fill(); glow(cx, by + 10 * u, 100 * u, '255,226,160', .3 * dark); } }
+    row(.55, yR - 20 * u, 1, 50, (i, x, y, k, north, r) => {
+      if (!north && mod(i, 8) === 3) { g.fillStyle = C3('#9a2f24', '#2a1420', '#b3382a'); g.fillRect(x - 17 * k, y - 22 * k, 34 * k, 22 * k); g.fillStyle = C3('#2a2430', '#0a0c18', '#4a4038'); g.beginPath(); g.moveTo(x - 21 * k, y - 22 * k); g.lineTo(x, y - 37 * k); g.lineTo(x + 21 * k, y - 22 * k); g.fill(); g.fillStyle = '#f4ead2'; g.fillRect(x - 6 * k, y - 16 * k, 11 * k, 9 * k); g.fillStyle = '#ffcf6a'; g.fillRect(x - 4.6 * k, y - 14.6 * k, 8.2 * k, 6.2 * k); if (dark > .3) glow(x - .5 * k, y - 11.5 * k, 22 * k, '255,200,110', .35 * dark); return true; }
+      if (north && mod(i, 9) === 4) { g.fillStyle = C3('#6a5a48', '#16182a', '#a89274'); g.beginPath(); g.moveTo(x - 22 * k, y); g.lineTo(x - 2 * k, y - 40 * k); g.lineTo(x + 2 * k, y - 40 * k); g.lineTo(x + 22 * k, y); g.fill(); g.strokeStyle = C3('#3a2c22', '#0a0c18', '#5a4630'); g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(x - 4 * k, y - 36 * k); g.lineTo(x + 5 * k, y - 48 * k); g.moveTo(x + 4 * k, y - 36 * k); g.lineTo(x - 5 * k, y - 48 * k); g.stroke(); g.fillStyle = '#2a1c14'; g.beginPath(); g.moveTo(x - 5 * k, y); g.lineTo(x, y - 16 * k); g.lineTo(x + 5 * k, y); g.fill(); return true; }
+      if (north && mod(i, 6) === 1) { reindeer(x, y + 4 * k, k * .62, -.9 + Math.sin(t * 1.3 + i) * .1, r > .5); return true; }
+      return false; });
+    // lennätinpylväät ja langat radan takana
+    { const sp = 360, col = C3('#3a2c2a', '#0b0f1e', '#5a4630'); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1 * u; for (let i = Math.floor(s / sp) - 1; i <= Math.floor(s / sp) + Math.ceil(WU / sp) + 1; i++) { const x = X(i * sp + 90, 1), x2 = X((i + 1) * sp + 90, 1), ty = yR - 100 * u; g.fillRect(x - 2 * u, ty, 4 * u, 98 * u); g.fillRect(x - 11 * u, ty + 6 * u, 22 * u, 3 * u); [-9, 9].forEach(o => { g.beginPath(); g.moveTo(x + o * u, ty + 6 * u); g.quadraticCurveTo((x + x2) / 2 + o * u, ty + 34 * u, x2 + o * u, ty + 6 * u); g.stroke(); }); } }
+    // asemat radan takana: lähtö Järvikylästä ja pysäkki Lapissa
+    const station = (wx, w, top, wall, name, clock) => { const x = X(wx, 1); if (x > W + 40 * u || x + w * u < -40 * u) return; g.fillStyle = wall; g.fillRect(x, yR - top * u, w * u, top * u); g.fillStyle = C3('#3a2a30', '#0e1020', '#3a3230'); g.beginPath(); g.moveTo(x - 12 * u, yR - (top - 2) * u); g.lineTo(x + w * u / 2, yR - (top + 28) * u); g.lineTo(x + w * u + 12 * u, yR - (top - 2) * u); g.fill();
+      const cx = x + w * u / 2, sy = yR - (top - 8) * u; g.fillStyle = '#fbf8ec'; rr(cx - 56 * u, sy, 112 * u, 20 * u, 3 * u); g.fill(); g.fillStyle = '#1b2a33'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${13 * u}px ${DISPLAY}`; g.fillText(name, cx, sy + 10.5 * u);
+      if (clock) { g.fillStyle = '#fbf8ec'; g.beginPath(); g.arc(cx, yR - (top + 8) * u, 8 * u, 0, TAU); g.fill(); g.strokeStyle = '#1b2a33'; g.lineWidth = 1.4 * u; g.stroke(); g.beginPath(); g.moveTo(cx, yR - (top + 8) * u); g.lineTo(cx, yR - (top + 13.5) * u); g.moveTo(cx, yR - (top + 8) * u); g.lineTo(cx + 4 * u, yR - (top + 6) * u); g.stroke(); } };
+    station(fx - 250, 170, 150, C3('#e0b45a', '#4a4460', '#e0b45a'), 'JÄRVIKYLÄ', true); station(S_END + fx - 240, 150, 146, C3('#9a2f24', '#3a2030', '#b3382a'), 'LAPPI', false);
+    // rata
+    g.fillStyle = C3('#5f5a66', '#1a1c2c', '#a09a8e'); g.fillRect(0, yR + 1 * u, W, 14 * u); g.fillStyle = C3('#3a2c2a', '#0c0e1a', '#5a4a3c'); for (let wx = Math.floor(s / 18) * 18 - 18; wx < s + WU + 18; wx += 18) g.fillRect(X(wx, 1), yR + 2.4 * u, 7 * u, 3.6 * u); g.fillStyle = C3('#d9c9b0', '#6a7694', '#f1ece0'); g.fillRect(0, yR, W, 2.4 * u);
+    // höyry: tuprahdukset syntyvät vauhdin tahdissa ja jäävät jälkeen
+    { const ph = s / 48 + Math.max(0, t) * 1.4, drift = 23 * (v * TV) / (v * TV + 66), fr = ph - Math.floor(ph); g.fillStyle = C3('#f2d9d0', '#aab2d0', '#ffffff'); for (let j = 16; j >= 0; j--) { const a = fr + j; g.globalAlpha = .7 * Math.pow(1 - a / 17, 1.4); g.beginPath(); g.arc((fx - 17 * ts - a * drift - Math.sin(a * 1.3 + Math.floor(ph) - j) * 3) * u, yR - (80 * ts + 26 * Math.pow(a * .5, .62)) * u, (5 + 1.9 * a) * u, 0, TAU); g.fill(); } g.globalAlpha = 1; }
+    // juna: höyryveturi, tenderi ja makuuvaunut
+    g.save(); g.translate(0, yR + Math.sin(s / 430 * TAU * 2) * .5 * u * v); g.scale(u * ts, u * ts);
+    const wheel = (x, r, col, n, a) => { g.fillStyle = '#14161a'; g.beginPath(); g.arc(x, -r, r, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, -r, r - 2.2, 0, TAU); g.fill(); g.strokeStyle = '#14161a'; g.lineWidth = 1.5; for (let i = 0; i < n; i++) { g.beginPath(); g.moveTo(x, -r); g.lineTo(x + Math.cos(a + i * TAU / n) * (r - 2), -r + Math.sin(a + i * TAU / n) * (r - 2)); g.stroke(); } g.fillStyle = '#f2c14e'; g.beginPath(); g.arc(x, -r, r * .22, 0, TAU); g.fill(); };
+    const lit = []; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let c = 0; fxl - 196 - c * 182 > -10; c++) { const cr = fxl - 196 - c * 182, cl = cr - 176; [22, 40, 136, 154].forEach(o => wheel(cr - o, 8, '#56646f', 4, s / 22));
+      g.fillStyle = '#1a1c20'; g.fillRect(cl + 8, -20, 160, 7); g.fillRect(cr, -23, 8, 3); g.fillStyle = lg(0, -58, 0, -16, [[0, '#2c4270'], [1, '#1b2a4c']]); rr(cl, -58, 176, 42, 5); g.fill(); g.fillStyle = '#efe4c6'; g.fillRect(cl, -52, 176, 21); g.fillStyle = '#5d6a76'; rr(cl - 2, -64, 180, 8, 4); g.fill();
+      for (let w = 0; w < 6; w++) { const x0 = cr - 52 - w * 26, kid = c === 0 && w === 0, on = kid || hsh(c * 10 + w + 3) > .3; g.fillStyle = on ? lg(0, -49, 0, -34, [[0, '#ffe2a0'], [1, '#ffc46a']]) : '#34446e'; g.fillRect(x0, -49, 18, 15); g.strokeStyle = '#1b2a4c'; g.lineWidth = 1; g.strokeRect(x0, -49, 18, 15); if (on) lit.push(x0);
+        if (on && !kid && hsh(c * 10 + w + 8) > .5) { g.fillStyle = '#c23a2a'; g.beginPath(); g.moveTo(x0, -49); g.lineTo(x0 + 7, -49); g.lineTo(x0, -38); g.fill(); g.beginPath(); g.moveTo(x0 + 18, -49); g.lineTo(x0 + 11, -49); g.lineTo(x0 + 18, -38); g.fill(); }
+        if (kid && ta < 1) { const hx = x0 + 9, hy = -40; g.fillStyle = '#6a7a4a'; g.fillRect(hx - 6, -36, 12, 2.4); g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(hx, hy, 5.4, 0, TAU); g.fill(); g.fillStyle = '#c23a2a'; g.beginPath(); g.arc(hx, hy - 1.4, 5.6, Math.PI, TAU); g.fill(); g.fillRect(hx - 5.6, hy - 2.2, 8.6, 1.7); g.fillStyle = '#1b1208'; g.beginPath(); g.arc(hx - 2, hy + .6, .8, 0, TAU); g.arc(hx + 2, hy + .6, .8, 0, TAU); g.fill(); g.strokeStyle = '#1b1208'; g.lineWidth = .8; g.beginPath(); g.arc(hx, hy + 1.6, 2.2, .2 * Math.PI, .8 * Math.PI); g.stroke();
+          if (tt < 5 || ta > -1.6) { g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(hx + 6.4 + Math.sin(t * 9) * 1.5, hy - 3.4 + Math.cos(t * 9) * .7, 2.1, 0, TAU); g.fill(); } } }
+      g.fillStyle = '#16223f'; rr(cr - 15, -54, 12, 37, 2); g.fill(); g.fillStyle = '#ffd98a'; g.fillRect(cr - 12.5, -50, 7, 10); g.fillStyle = 'rgba(239,228,198,.85)'; g.font = `700 8px ${FONT}`; g.fillText('Y Ö J U N A', cl + 84, -23.5); }
+    [14, 30, 46].forEach(o => wheel(fxl - 130 - o, 9, '#b3201a', 4, s / 22)); g.fillStyle = '#1a1c20'; g.fillRect(fxl - 190, -25, 62, 6); g.fillRect(fxl - 132, -23, 8, 3);
+    g.fillStyle = '#16181c'; g.beginPath(); g.moveTo(fxl - 186, -52); for (let i = 0; i <= 8; i++) g.lineTo(fxl - 186 + i * 6.5, -55 - (i % 2 ? 4 : 1.5) - Math.sin(i * 1.7) * 1.5); g.lineTo(fxl - 134, -52); g.fill();
+    g.fillStyle = lg(0, -53, 0, -23, [[0, '#2f6a50'], [1, '#17382a']]); rr(fxl - 190, -53, 60, 30, 3); g.fill(); g.strokeStyle = '#f2c14e'; g.lineWidth = 1.2; rr(fxl - 185, -48, 50, 20, 2); g.stroke();
+    const da = s / 30, cy = -13, pin = cx => [cx + Math.cos(da) * 7, cy + Math.sin(da) * 7];
+    wheel(fxl - 14, 7.5, '#b3201a', 4, s / 22); [38, 66, 94].forEach(o => wheel(fxl - o, 13, '#b3201a', 6, da)); g.fillStyle = '#1a1c20'; g.fillRect(fxl - 126, -32, 122, 6);
+    g.fillStyle = lg(0, -70, 0, -24, [[0, '#2f6a50'], [1, '#1b4432']]); rr(fxl - 126, -70, 28, 45, 2); g.fill(); g.fillStyle = '#16181c'; rr(fxl - 131, -75, 37, 6, 3); g.fill(); g.fillStyle = '#ffcf7a'; rr(fxl - 121, -63, 15, 15, 2); g.fill(); g.fillStyle = '#1b1208'; g.beginPath(); g.arc(fxl - 112, -55, 3.8, 0, TAU); g.fill(); g.fillRect(fxl - 116.5, -51.5, 9, 3.5); g.fillRect(fxl - 116, -59.6, 9, 1.6);
+    g.fillStyle = lg(0, -61, 0, -30, [[0, '#3f8262'], [.45, '#1f4a38'], [1, '#102c1e']]); rr(fxl - 100, -61, 78, 31, 8); g.fill(); g.strokeStyle = '#f2c14e'; g.lineWidth = 1.4; [82, 60, 38].forEach(o => { g.beginPath(); g.moveTo(fxl - o, -60); g.lineTo(fxl - o, -31); g.stroke(); });
+    g.fillStyle = '#15181c'; rr(fxl - 28, -62, 20, 33, 5); g.fill(); g.beginPath(); g.moveTo(fxl - 22, -61); g.lineTo(fxl - 23.5, -77); g.lineTo(fxl - 10.5, -77); g.lineTo(fxl - 12, -61); g.fill(); g.fillStyle = '#f2c14e'; g.fillRect(fxl - 24.5, -79.5, 15, 3);
+    g.fillStyle = lg(0, -72, 0, -60, [[0, '#ffe680'], [1, '#b9770c']]); g.beginPath(); g.ellipse(fxl - 58, -60.5, 8, 10, 0, Math.PI, TAU); g.fill(); g.fillRect(fxl - 81, -68, 3, 8); g.beginPath(); g.arc(fxl - 79.5, -69, 2.6, 0, TAU); g.fill();
+    g.fillStyle = '#f2c14e'; rr(fxl - 14, -71, 8, 8, 2); g.fill(); g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(fxl - 7, -67, 2.6, 0, TAU); g.fill();
+    g.fillStyle = '#b3201a'; g.fillRect(fxl - 6, -29, 5, 15); g.beginPath(); g.moveTo(fxl - 4, -15); g.lineTo(fxl + 9, -2); g.lineTo(fxl - 4, -2); g.fill(); g.fillStyle = '#56646f'; g.fillRect(fxl - 1, -26, 5, 4);
+    g.fillStyle = '#1b4432'; rr(fxl - 30, -22, 22, 13, 3); g.fill(); g.fillStyle = '#f2c14e'; g.fillRect(fxl - 31, -22, 2, 13); g.fillRect(fxl - 9, -22, 2, 13);
+    { const p1 = pin(fxl - 38), p2 = pin(fxl - 66), p3 = pin(fxl - 94), ch = fxl - 47 + Math.cos(da) * 7; g.strokeStyle = '#cfd6dc'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p3[0], p3[1]); g.stroke(); g.lineWidth = 2; g.beginPath(); g.moveTo(fxl - 30, -16); g.lineTo(ch, -16); g.lineTo(p2[0], p2[1]); g.stroke(); g.fillStyle = '#f2c14e'; [p1, p2, p3, [ch, -16]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 2, 0, TAU); g.fill(); }); }
+    if (dark > .04) { g.globalCompositeOperation = 'lighter'; g.fillStyle = lg(fxl - 4, 0, fxl + 120, 0, [[0, `rgba(255,240,190,${.5 * dark})`], [1, 'rgba(255,240,190,0)']]); g.beginPath(); g.moveTo(fxl - 6, -67); g.lineTo(fxl + 120, -96); g.lineTo(fxl + 120, -16); g.fill();
+      lit.forEach(x0 => { g.fillStyle = `rgba(255,200,110,${.2 * dark})`; g.fillRect(x0 - 3, -52, 24, 21); g.fillStyle = `rgba(255,200,110,${.1 * dark})`; g.beginPath(); g.moveTo(x0, 3); g.lineTo(x0 + 18, 3); g.lineTo(x0 + 27, 22); g.lineTo(x0 - 9, 22); g.fill(); }); g.globalCompositeOperation = 'source-over'; }
+    g.restore();
+    if (ta > 0 && ta < 3) { g.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { const a = ta * .9 + i * .35; g.globalAlpha = Math.max(0, .5 * (1 - ta / 3)) * (1 - i / 6); g.beginPath(); g.arc((fx - 26 + a * 16 - i * 5) * u, yR - (8 + a * 9) * u, (6 + a * 7) * u, 0, TAU); g.fill(); } g.globalAlpha = 1; } // jarrujen höyry
+    // etuala: niitty tai tunturikangas, laiturit ja hahmot
+    g.fillStyle = lg(0, yR + 14 * u, 0, H, [[0, C3('#2a4a30', '#08161a', '#869a56')], [1, C3('#142c1c', '#030a0e', '#5a7438')]]); g.fillRect(0, yR + 14 * u, W, H - yR);
+    { const p = 1.3, sp = 30, dep = (H - yR) / u - 40; for (let i = Math.floor((s * p - 40) / sp); i <= Math.ceil((s * p + WU + 40) / sp); i++) { const wx = i * sp + hsh(i) * 20, x = X(wx, p), y = yR + (30 + hsh(i + 2) * dep) * u, north = wx > S_B * p + WU, k = (.8 + hsh(i + 6) * .9) * u;
+        g.strokeStyle = C3('#3f6a3e', '#0c2420', '#a8b86a'); g.lineWidth = 1.4 * k; g.beginPath(); [-4, 0, 4].forEach(d => { g.moveTo(x, y); g.lineTo(x + d * k, y - (9 - Math.abs(d)) * k); }); g.stroke();
+        if (north ? mod(i, 3) === 0 : mod(i, 4) === 0) { g.fillStyle = north ? C3('#ffffff', '#8a90a8', '#ffffff') : C3('#f2d98a', '#5a5a7a', '#ffe680'); g.beginPath(); g.arc(x + 1 * k, y - 11 * k, 2.3 * k, 0, TAU); g.fill(); } else if (north && mod(i, 5) === 1) { g.fillStyle = C3('#8a5a9a', '#2a2040', '#b06ab0'); g.beginPath(); g.ellipse(x, y - 2 * k, 7 * k, 3 * k, 0, 0, TAU); g.fill(); } } }
+    { const p = 1.15, by = yR + 76 * u, wa = 700, wb = S_B * p + WU - 260, xa = X(wa, p), xb = X(wb, p); if (xb > 0 && xa < W) { g.fillStyle = C3('#8a6a48', '#1a1a2e', '#a8875a'); g.fillRect(Math.max(xa, -5), by - 20 * u, Math.min(xb, W + 5) - Math.max(xa, -5), 3 * u); g.fillRect(Math.max(xa, -5), by - 10 * u, Math.min(xb, W + 5) - Math.max(xa, -5), 3 * u); for (let wx = Math.max(wa, Math.floor(s * p / 42) * 42); wx <= Math.min(wb, s * p + WU + 42); wx += 42) g.fillRect(X(wx, p) - 2.5 * u, by - 26 * u, 5 * u, 28 * u); } // aita etelän niityllä
+      for (let i = Math.floor((s * p - 80) / 190); i <= Math.ceil((s * p + WU + 80) / 190); i++) { const wx = i * 190 + hsh(i + 31) * 110; if (wx < S_B * p + WU) continue; const x = X(wx, p), y = yR + (64 + hsh(i + 33) * 50) * u, k = (.7 + hsh(i + 35) * .8) * u; g.fillStyle = C3('#6a6670', '#16182a', '#a9a498'); g.beginPath(); g.ellipse(x, y, 20 * k, 12 * k, 0, Math.PI, TAU); g.fill(); g.fillStyle = C3('#8a8690', '#1c2032', '#c9c5ba'); g.beginPath(); g.ellipse(x - 4 * k, y - 4 * k, 10 * k, 5 * k, -.2, Math.PI, TAU); g.fill(); } } // tunturikankaan kivet
+    const plat = (wx0, wx1, col, colF) => { const x0 = X(wx0, 1), x1 = X(wx1, 1); if (x1 < 0 || x0 > W) return false; g.fillStyle = col; g.fillRect(x0, yR + 13 * u, x1 - x0, 44 * u); g.fillStyle = colF; g.fillRect(x0, yR + 57 * u, x1 - x0, 7 * u); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1 * u; for (let wx = wx0; wx < wx1; wx += 24) { const x = X(wx, 1); g.beginPath(); g.moveTo(x, yR + 13 * u); g.lineTo(x, yR + 57 * u); g.stroke(); } return true; };
+    if (plat(fx - 760, fx + 130, C3('#9a7a54', '#2a2a44', '#a8875a'), C3('#5a4630', '#14142a', '#6a5238'))) { // lähtö: pappa vilkuttaa laiturilla
+      const lx = X(fx - 327, 1), px = X(fx - 245, 1); g.fillStyle = '#2a343c'; g.fillRect(lx - 2 * u, yR - 80 * u, 4 * u, 114 * u); g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(lx, yR - 84 * u, 7 * u, 0, TAU); g.fill(); glow(lx, yR - 84 * u, 70 * u, '255,220,150', .4);
+      person(px, yR + 47 * u, 1.3, { back: true, skin: '#f2c9a0', shirt: '#5a6f4a', pants: '#3a2a1a', hair: 'bald', hat: 'lakki', hatC: '#5a4a3a', braces: '#7a1f18', armR: 2.55 + Math.sin(t * 7) * .3, foreR: -.3, armL: .25 });
+      bubble(px + 34 * u, yR - 60 * u, 'Kireitä siimoja!', Math.min(seg(t, .9, 1.3), 1 - seg(t, 3.5, 4)), 15); }
+    if (plat(S_END + fx - 420, S_END + fx - 120, C3('#9a7a54', '#2a2a44', '#b3a184'), C3('#5a4630', '#14142a', '#7a6a50'))) { // perillä: kalastaja astuu laiturille vapa kädessä
+      const ka = seg(ta, .7, 1.2), kx = X(S_END + fx - lerp(256, 296, ease(seg(ta, .9, 2))), 1), step = seg(ta, .9, 2), hop = step < 1 ? Math.abs(Math.sin(step * Math.PI * 3)) * 2 : Math.abs(Math.sin(t * 5)) * (ta < 4 ? 1.6 : 0);
+      if (ka > 0) { g.globalAlpha = ka; person(kx, yR + 46 * u, 1.14, { skin: '#f2c9a0', shirt: '#6a7a4a', pants: '#3a3a2a', hair: 'short', hairC: '#6a3a1a', hat: 'lippis', hatC: '#c23a2a', face: 'happy', bob: hop, stride: step < 1 ? Math.sin(step * Math.PI * 3) * .6 : 0, armR: .5, foreR: 1.9, armL: ta > 2.2 ? 2.5 + Math.sin(t * 8) * .3 : .25,
+          holdR: (hx, hy, k) => { g.strokeStyle = '#c9a23a'; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(hx + 2 * k, hy + 13 * k); g.lineTo(hx - 5 * k, hy - 66 * k); g.stroke(); g.fillStyle = '#56646f'; g.beginPath(); g.arc(hx + .5 * k, hy + 5 * k, 3.4 * k, 0, TAU); g.fill(); } }); g.globalAlpha = 1;
+        bubble(kx - 2 * u, yR - 62 * u, 'Perillä!', Math.min(seg(ta, 1.9, 2.3), 1 - seg(ta, 7, 7.6)), 16); } }
+    { const rx = X(S_END + fx - 66, 1); if (rx < W + 80 * u) { reindeer(rx + 62 * u, yR + 78 * u, .95 * u, -.9 + Math.sin(t * 1.5) * .12, false); reindeer(rx, yR + 104 * u, 1.5 * u, lerp(-.9, .12, ease(seg(ta, -1.4, .4))) + Math.sin(t * 1.1) * .04, false); } } // porot ihmettelevät junaa
+    { const p = 1.9, sp = 560, col = C3('#0c1a16', '#02060a', '#34462c'); for (let i = Math.floor((s * p - 260) / sp); i <= Math.ceil((s * p + WU + 260) / sp); i++) { const wx = i * sp + hsh(i + 20) * 300; if (wx < 1500 || wx > S_END * p - 900) continue; const x = X(wx, p); // ohi vilahtavat lähipuut ja kivet
+        if (wx > S_B * p + WU) { g.fillStyle = col; g.beginPath(); g.ellipse(x, H + 8 * u, 78 * u, 50 * u, 0, Math.PI, TAU); g.fill(); birch(x + 70 * u, H - 4 * u, 3 * u, C3('#3a5a3a', '#0a1a14', '#6f9a3a'), C3('#b9a9a0', '#39405a', '#e6e0d0'), hsh(i)); } else spruce(x, H + 30 * u, 4.2 * u, col); } }
+  }
+
   function audio(ctx, dest) {
     const master = ctx.createGain(); master.gain.value = .9; master.connect(dest || ctx.destination); let timer = null, t0 = 0, bd = .5, alive = true, nextBar = 0, mode = '';
     const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -1203,15 +1366,24 @@ const Juhla = (() => {
       [['sawtooth', 1, -7, 1], ['sawtooth', 1, 7, 1], ['square', 2, 0, .22]].forEach(([type, mul, det, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = type; o.frequency.value = f * mul; o.detune.value = det; og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + .06); }); };
     const noise = (t, dur, vol, type, freq, q) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = nb; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q || 1; gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f); f.connect(gn); gn.connect(master); s.start(t, Math.random() * .8); s.stop(t + dur + .02); };
     const sine = (t, f0, f1, dur, vol, type) => { const o = ctx.createOscillator(), gn = ctx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + .02); };
+    const whistle = (t, dur) => { [587, 740, 880].forEach(f => { const o = ctx.createOscillator(), gn = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'triangle'; o.frequency.setValueAtTime(f * .93, t); o.frequency.linearRampToValueAtTime(f, t + .12); lp.type = 'lowpass'; lp.frequency.value = 2400; env(gn, t, dur, .05, .05, .16); o.connect(lp); lp.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + .1); }); noise(t, dur, .025, 'bandpass', 3200, .8); };
+    let tA = 0, schedT = 0, wh2 = 0, arr = 0;
+    const rails = now => { if (schedT < now) schedT = now; while (schedT < now + .3) { const a = schedT - tA, s1 = trainS(a), s2 = trainS(a + .02); // puuskutus ja kiskonjatkosten kolke junan vauhdin mukaan
+        if (Math.floor(s2 / 95) > Math.floor(s1 / 95)) { const acc = Math.floor(s2 / 95) % 4 === 0; noise(schedT, .1, acc ? .085 : .05, 'bandpass', acc ? 700 : 950, .9); }
+        if (Math.floor(s2 / 430) > Math.floor(s1 / 430)) [0, .1].forEach(d => { sine(schedT + d, 170, 70, .05, .1); noise(schedT + d, .025, .06, 'highpass', 2200, .8); });
+        if (!wh2 && a > TA + TC - .6) { wh2 = 1; whistle(schedT, .45); whistle(schedT + .6, 1); }
+        if (!arr && a > TEND) { arr = 1; noise(schedT, 1.8, .07, 'highpass', 3500, .6); [0, .5].forEach(d => { sine(schedT + .5 + d, 1568, 1568, 1, .05); sine(schedT + .5 + d, 2093, 2093, .7, .025); }); }
+        schedT += .02; } };
     const bar = (i, t, soft) => { const [ch, mel] = SONG[i % SONG.length], C = CH[ch], q = bd; // tahti = 4 iskua: basso 1 ja 3, sointu 2 ja 4
       if (!soft) { [0, 2].forEach((b, j) => reed(t + b * q, NOTE(C.b[j]), q * .8, .2, 520)); [1, 3].forEach(b => { C.c.forEach(n => reed(t + b * q, NOTE(n), q * .42, .05, 2000)); noise(t + b * q, .05, .05, 'bandpass', 1800, 1.4); }); }
       let e = 0; mel.split(' ').forEach(tok => { const [n, d] = tok.split(':'), dur = +d * q / 2; if (n !== '-') { if (soft) { sine(t + e, NOTE(n) / 2, NOTE(n) / 2, dur * 1.5, .05, 'triangle'); sine(t + e, NOTE(n), NOTE(n), dur * 1.2, .016); } else reed(t + e, NOTE(n), dur * .9, .085); } e += dur; }); };
     const tick = () => { if (!alive) return; const now = ctx.currentTime; while (t0 + nextBar * 4 * bd < now + .4) { const tb = t0 + nextBar * 4 * bd;
-        if (mode === 'feast') bar(nextBar, tb); else if (mode === 'trophy') { if (nextBar % 24 < 8) bar(nextBar % 24, tb, true); for (let b = 0; b < 4; b++) sine(tb + b * bd, b % 2 ? 1900 : 2300, 900, .03, .012, 'square'); } nextBar++; }
+        if (mode === 'feast') bar(nextBar, tb); else if (mode === 'train') { if (tb - tA < TEND - 1.5) bar(nextBar % 8, tb, true); } else if (mode === 'trophy') { if (nextBar % 24 < 8) bar(nextBar % 24, tb, true); for (let b = 0; b < 4; b++) sine(tb + b * bd, b % 2 ? 1900 : 2300, 900, .03, .012, 'square'); } nextBar++; }
+      if (mode === 'train') rails(now);
       if (mode === 'trophy') { if (Math.random() < .5) noise(now + Math.random() * .1, .02 + Math.random() * .04, .03 + Math.random() * .06, 'highpass', 1800 + Math.random() * 2500, .7); } };
     let rumble = null;
     return {
-      start(m) { mode = m; bd = m === 'feast' ? 60 / 126 : 60 / 76; t0 = ctx.currentTime + .12; nextBar = 0; if (m === 'trophy') { t0 = ctx.currentTime + 7.2; rumble = ctx.createBufferSource(); const f = ctx.createBiquadFilter(), gn = ctx.createGain(); rumble.buffer = nb; rumble.loop = true; f.type = 'lowpass'; f.frequency.value = 260; gn.gain.value = .05; rumble.connect(f); f.connect(gn); gn.connect(master); rumble.start(); } timer = setInterval(tick, 110); tick(); },
+      start(m) { mode = m; bd = m === 'feast' ? 60 / 126 : m === 'train' ? 60 / 104 : 60 / 76; t0 = ctx.currentTime + .12; nextBar = 0; if (m === 'train') { tA = ctx.currentTime + T0; t0 = tA + 1.2; whistle(ctx.currentTime + .6, .9); } if (m === 'trophy') { t0 = ctx.currentTime + 7.2; rumble = ctx.createBufferSource(); const f = ctx.createBiquadFilter(), gn = ctx.createGain(); rumble.buffer = nb; rumble.loop = true; f.type = 'lowpass'; f.frequency.value = 260; gn.gain.value = .05; rumble.connect(f); f.connect(gn); gn.connect(master); rumble.start(); } timer = setInterval(tick, 110); tick(); },
       beat() { return Math.max(0, (ctx.currentTime - t0) / bd); },
       boom() { const t = ctx.currentTime; noise(t, .5, .09, 'lowpass', 900, .6); sine(t, 120, 50, .3, .12); noise(t + .08, .9, .03, 'highpass', 3000, .5); },
       hik() { const t = ctx.currentTime; sine(t, 420, 980, .07, .09, 'triangle'); },
@@ -1229,9 +1401,9 @@ const Juhla = (() => {
     const frame = now => { if (!alive) return; if (!start) start = now; const t = (now - start) / 1000 + (opts.at || 0), dpr = Math.min(2.5, window.devicePixelRatio || 1), cw = canvas.clientWidth || 390, ch = canvas.clientHeight || 844;
       if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) { canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); }
       g = ctx2; W = cw; H = ch; u = Math.min(W / 390, H / 760); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!back || bw !== cw || bh !== ch) { back = document.createElement('canvas'); back.width = Math.round(cw * dpr); back.height = Math.round(ch * dpr); const bg = back.getContext('2d'); bg.setTransform(dpr, 0, 0, dpr, 0, 0); (kind === 'feast' ? feastBack : trophyBack)(back); bw = cw; bh = ch; O.back = back; g = ctx2; }
+      if (!back || bw !== cw || bh !== ch) { back = document.createElement('canvas'); back.width = Math.round(cw * dpr); back.height = Math.round(ch * dpr); const bg = back.getContext('2d'); bg.setTransform(dpr, 0, 0, dpr, 0, 0); if (kind !== 'train') (kind === 'feast' ? feastBack : trophyBack)(back); bw = cw; bh = ch; O.back = back; g = ctx2; }
       const beat = snd && kind === 'feast' ? snd.beat() : t * 126 / 60;
-      (kind === 'feast' ? feast : trophy)(t, beat, O);
+      (kind === 'feast' ? feast : kind === 'train' ? train : trophy)(t, beat, O);
       const fade = 1 - seg(t - (opts.at || 0), 0, .9); if (fade > 0) { g.fillStyle = `rgba(6,8,16,${fade})`; g.fillRect(0, 0, W, H); }
       raf = requestAnimationFrame(frame); };
     raf = requestAnimationFrame(frame);
@@ -1947,6 +2119,7 @@ const Soppa = (() => {
   }
   function later(text, snd, wait) { ph = 'pause'; t = 0; pause = wait || 1.3; holding = false; $('fight').hidden = true; $('tension').classList.remove('danger'); hint(''); if (text) msg(text, 'alert'); if (snd) snd(); hud(); }
   function useBait() { if (S.bait === 'taky') { const l = takyList().sort((a, b) => a.w - b.w); if (l[0]) S.bucket.splice(S.bucket.indexOf(l[0]), 1); } else if (!isLure() && !BAITS[S.bait].fly && S.inv[S.bait] > 0) S.inv[S.bait]--; }
+  const grudge = () => { if (S.trap && !SPOTS[S.trap.spot].lappi) S.trap.broken = true; }; // karannut Järven vanhin kostaa: järvessä oleva katiska on seuraavalla kokemisella rikki
   function loseLure() { if ((isLure() || BAITS[S.bait].fly) && S.inv[S.bait] > 0) S.inv[S.bait]--; }
   function tip(id, text) { if (S.tips[id]) return; S.tips[id] = 1; toast(text, 3600); }
 
@@ -2151,18 +2324,20 @@ const Soppa = (() => {
     q('[data-tb]').forEach(b => b.onclick = () => { trapSel.bait = b.dataset.tb; trapSel.n = 5; trapPanel(); });
     q('[data-st]').forEach(b => b.onclick = () => { const [id, dv] = b.dataset.st.split(':'); trapSel[id] += +dv; trapPanel(); });
     if ($('trapSet')) $('trapSet').onclick = () => { Sfx.click(); closePanel(); trapAim = true; ph = 'prep'; t = 0; hud(); prepHint(); };
-    if ($('trapLift')) $('trapLift').onclick = () => { const T = S.trap, got = trapRoll(), from = [mX(T.a, T.m), mY(T.m)]; S.trap = null; const r = keepFish(got, 'katiska'); Sfx.click(); closePanel(); // saalis on jo tallessa: nosto vain näyttää sen
-      lift = { got, r, from, m: T.m, t: 0, t1: .7 + .2 * T.m, t2: 2.1, up: false, snd: 0, show: got.slice().sort((a, b) => b.w - a.w) }; ph = 'tlift'; t = 0; holding = false; F = null; hint('Katiska nousee…'); hud(); save(); };
+    if ($('trapLift')) $('trapLift').onclick = () => { const T = S.trap, got = T.broken ? [] : trapRoll(), from = [mX(T.a, T.m), mY(T.m)]; S.trap = null; if (T.broken) delete S.own.katiska; const r = keepFish(got, 'katiska'); Sfx.click(); closePanel(); // saalis on jo tallessa: nosto vain näyttää sen
+      lift = { got, r, from, broken: !!T.broken, m: T.m, t: 0, t1: .7 + .2 * T.m, t2: 2.1, up: false, snd: 0, show: got.slice().sort((a, b) => b.w - a.w) }; ph = 'tlift'; t = 0; holding = false; F = null; hint('Katiska nousee…'); hud(); save(); };
     if ($('netSet')) $('netSet').onclick = () => { if (S.money < NET_FEE - 1e-9) return toast(`Lupamaksu on ${fmt(NET_FEE)}. Raha ei riitä.`); Sfx.click(); closePanel(); netAim = true; ph = 'prep'; t = 0; hud(); prepHint(); };
     if ($('netLift')) $('netLift').onclick = () => { Sfx.click(); closePanel(); startHaul(); };
   }
-  function trapResult() { const { got, r } = lift, pr = got.filter(c => c.big).length, sc = got.school; lift = null; ph = 'prep'; t = 0; Sfx.land(r.v >= 5); if (r.v >= 5) Fx.coins(Math.min(40, 8 + Math.round(r.v)));
+  function trapResult() { const { got, r } = lift, pr = got.filter(c => c.big).length, sc = got.school, broken = lift.broken; lift = null; ph = 'prep'; t = 0;
+    if (broken) { Sfx.lose(); hud(); save(); panel(`<h2>Järven vanhin rikkoi katiskasi</h2><div class="giftbox">${ic('vanhin')}</div><p>Katiska on revitty muusiksi ja kalat ovat poissa. Kehikko on väännetty kasaan, ja verkossa on reikä, josta mahtuisi saapas läpi.</p><p>Koukusta karannut Järven vanhin kävi kostamassa. Se taitaa muistaa sinut.</p><p class="note">Uuden katiskan saa kyläkaupasta.</p><button class="btn" id="toShop">Kyläkauppaan</button><button class="btn ghost" id="close">Takaisin kalaan</button>`); $('toShop').onclick = () => shop(); return; }
+    Sfx.land(r.v >= 5); if (r.v >= 5) Fx.coins(Math.min(40, 8 + Math.round(r.v)));
     panel(`<h2>Katiska koettu</h2>${got.length ? `${fishRows(got.slice().sort((a, b) => b.w - a.w))}<p style="text-align:center">${r.n} ${r.n === 1 ? 'kala' : 'kalaa'}, ${fmtG(r.kg)}, arvo ${fmt(r.v)}.</p>${sc ? `<p class="note" style="text-align:center">Kokonainen parvi ui sisään: ${SP[sc].part}.</p>` : ''}${pr ? `<p class="note" style="text-align:center">Pikkukalat houkuttelivat katiskaan ${pr === 1 ? 'pedon' : 'petoja'}.</p>` : ''}` : '<p style="text-align:center">Katiska oli tyhjä. Syötit kupissa, täkykalat ja pidempi aika vedessä auttavat. Kokeile myös toista kohtaa.</p>'}${full() ? `<p class="note">${holdName()} on täynnä. Myy saalis kaupassa.</p>` : ''}<button class="btn" id="again">Heitä katiska uudelleen</button><button class="btn ghost" id="close">Takaisin kalaan</button>`);
     $('again').onclick = () => trapPanel(); taskEvent('trap', r); save(); }
   function liftUpdate(dt) { const L = lift; L.t += dt; L.snd -= dt; const x0 = W * .58, y0 = mY(1.1);
     if (L.t < L.t1) { if (L.snd <= 0) { L.snd = .16; Sfx.ratchet(); } } // vedetään narusta lähemmäs
     else if (L.t < L.t1 + L.t2) { if (!L.splash) { L.splash = 1; Sfx.splash(true); ring(x0, y0, 80, 1); spray(x0, y0, 22, 260); buzz(30); } if (L.snd <= 0) { L.snd = .11; spray(x0 + (Math.random() - .5) * Math.min(W * .5, 210), y0 - 4, 2, 60); } } // vesi valuu katiskasta
-    else if (!L.up) { L.up = true; const n = L.got.length; msg(n ? `${n} ${n === 1 ? 'kala' : 'kalaa'}!<small>napauta nähdäksesi saaliin</small>` : 'Tyhjä katiska', n ? 'alert' : 'pop', true); hint('Napauta: jatka'); if (n) { Sfx.land(false); buzz([30, 40, 30]); } else Sfx.lose(); }
+    else if (!L.up) { L.up = true; const n = L.got.length; if (L.broken) { msg('Katiska on rikki!<small>napauta</small>', 'alert', true); hint('Napauta: jatka'); Sfx.snap(); buzz([60, 40, 120]); } else msg(n ? `${n} ${n === 1 ? 'kala' : 'kalaa'}!<small>napauta nähdäksesi saaliin</small>` : 'Tyhjä katiska', n ? 'alert' : 'pop', true); hint('Napauta: jatka'); if (n) { Sfx.land(false); buzz([30, 40, 30]); } else Sfx.lose(); }
     else if (L.t > L.t1 + L.t2 + 6) { $('msg').innerHTML = ''; trapResult(); } }
   function drawLift(tt) { const L = lift, x0 = W * .58, y0 = mY(1.1), cw = Math.min(W * .56, 236), chh = cw * .64, ks = clamp(W / 390, .9, 1.4);
     if (L.t < L.t1) { const q = L.t / L.t1, e = q * q * (3 - 2 * q), x = L.from[0] + (x0 - L.from[0]) * e, y = L.from[1] + (y0 - L.from[1]) * e, k = (scl(L.m) + (1 - scl(L.m)) * e) * 1.9 * ks; // pullo liukuu rantaan, vana perässä
@@ -2170,16 +2345,21 @@ const Soppa = (() => {
       g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(W * .9, H * 1.02); g.stroke();
       g.save(); g.translate(x, y); g.rotate(.9); g.fillStyle = '#fbfbf6'; g.strokeStyle = '#3d4852'; g.lineWidth = 1.2; Art.rr(g, -6 * k, -18 * k, 12 * k, 21 * k, 3.5 * k); g.fill(); g.stroke(); g.fillStyle = '#f2a020'; g.fillRect(-6 * k, -11 * k, 12 * k, 5.5 * k); g.fillStyle = '#e2452f'; g.fillRect(-3.4 * k, -22.5 * k, 6.8 * k, 5 * k); g.restore(); return; }
     const q = Math.min(1, (L.t - L.t1) / L.t2), e = 1 - Math.pow(1 - q, 2.2), top = y0 + 8 - e * (chh + 18) + (q >= 1 ? Math.sin(tt * 2.4) * 2 : 0), lx = x0 - cw / 2, n = L.show.length;
-    const body = () => Art.rr(g, lx, top, cw, chh, chh * .22), mesh = al => { g.save(); body(); g.clip(); g.strokeStyle = `rgba(223,233,240,${al})`; g.lineWidth = 1.3; for (let i = -8; i <= 16; i++) { g.beginPath(); g.moveTo(lx + i * 20, top - 4); g.lineTo(lx + i * 20 + chh * .62, top + chh + 4); g.stroke(); g.beginPath(); g.moveTo(lx + i * 20 + chh * .62, top - 4); g.lineTo(lx + i * 20, top + chh + 4); g.stroke(); } g.restore(); };
+    const PB = L.broken && [[0, .14], [.3, 0], [.6, .12], [1, -.06], [.93, .5], [1.03, .98], [.6, .86], [.33, 1.06], [.02, .9], [.09, .5]].map(p => [lx + p[0] * cw, top + p[1] * chh]), // rikottu katiska: kehikko vääntynyt ja verkossa ammottaa reikä
+      HB = L.broken && Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU, r = chh * (.17 + .2 * Math.abs(Math.sin(i * 1.9 + .7))); return [lx + cw * .56 + Math.cos(a) * r * 1.3, top + chh * .5 + Math.sin(a) * r]; }),
+      pth = P => { P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
+    const body = () => { if (PB) { g.beginPath(); pth(PB); } else Art.rr(g, lx, top, cw, chh, chh * .22); }, mesh = al => { g.save(); body(); if (HB) pth(HB); g.clip('evenodd'); g.strokeStyle = `rgba(223,233,240,${al})`; g.lineWidth = 1.3; for (let i = -8; i <= 16; i++) { g.beginPath(); g.moveTo(lx + i * 20, top - 4); g.lineTo(lx + i * 20 + chh * .62, top + chh + 4); g.stroke(); g.beginPath(); g.moveTo(lx + i * 20 + chh * .62, top - 4); g.lineTo(lx + i * 20, top + chh + 4); g.stroke(); } g.restore(); };
     g.save(); g.beginPath(); g.rect(0, y0, W, H - y0); g.clip(); g.globalAlpha = .28; g.fillStyle = 'rgba(8,36,46,.8)'; body(); g.fill(); mesh(.5); g.restore(); // veden alla oleva osa häämöttää
     g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(x0, y0 + 1, cw * .6 + Math.sin(tt * 5) * 4, 7, 0, 0, TAU); g.stroke();
     g.save(); g.beginPath(); g.rect(0, 0, W, y0 + 1); g.clip(); // veden päällä: naru, kehikko, kalat ja verkko
     const hx = x0 + cw * .1, hy = top - 44; g.strokeStyle = '#d9c9a0'; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx + cw * .2, top + 2); g.lineTo(hx, hy); g.lineTo(lx + cw * .8, top + 2); g.moveTo(hx, hy); g.lineTo(W * .96, hy - H * .16); g.stroke();
-    g.fillStyle = 'rgba(10,44,54,.55)'; body(); g.fill();
+    g.fillStyle = 'rgba(10,44,54,.55)'; body(); if (HB) pth(HB); g.fill('evenodd');
     const cols = n > 8 ? 4 : n > 3 ? 3 : Math.max(1, n), rows = Math.max(1, Math.ceil(n / cols));
     g.save(); body(); g.clip(); L.show.forEach((c, i) => { const col = i % cols, row = Math.floor(i / cols), fx = lx + cw * (.16 + .68 * (cols === 1 ? .5 : col / (cols - 1))) + ((row % 2) ? cw * .05 : -cw * .03), fy = top + chh * (rows === 1 ? .52 : .26 + .5 * row / (rows - 1)), len = clamp(34 + Math.sqrt(c.w * 1000) * 3.3, 34, cw * .8);
       fishAt(fx, fy + Math.sin(tt * 5 + i * 1.7) * 2.5, c.key, len, Math.sin(tt * 7 + i * 2.1) * (q >= 1 ? .16 : .3), 1, i % 2 ? -1 : 1); }); g.restore();
-    mesh(.5); g.strokeStyle = '#8fa0aa'; g.lineWidth = 4; body(); g.stroke(); g.strokeStyle = '#f2c14e'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(lx + 2, top + chh * .16); g.lineTo(lx + cw * .2, top + chh * .5); g.lineTo(lx + 2, top + chh * .84); g.stroke(); g.restore(); }
+    mesh(.5); g.strokeStyle = '#8fa0aa'; g.lineWidth = 4; body(); g.stroke(); g.strokeStyle = '#f2c14e'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(lx + 2, top + chh * .16); g.lineTo(lx + cw * .2, top + chh * .5); g.lineTo(lx + 2, top + chh * .84); g.stroke();
+    if (HB) { const cx = lx + cw * .56, cy = top + chh * .5; g.strokeStyle = '#dfe9f0'; g.lineWidth = 1.8; g.beginPath(); pth(HB); g.stroke(); g.lineWidth = 1.3; HB.forEach((p, i) => { if (i % 2) { g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + (cx - p[0]) * .5 + Math.sin(tt * 3 + i) * 1.5, p[1] + (cy - p[1]) * .5 + 6); g.stroke(); } }); }
+    g.restore(); }
   function aimPlace() { // katiskan heitto (suunta ja voima) ja verkkojen lasku (suunta)
     if (netAim) { if (ph !== 'prep' || t < .2) return; if (S.money < NET_FEE - 1e-9) { netAim = false; prepHint(); return toast('Lupamaksuun ei riitä raha.'); }
       S.money = r2(S.money - NET_FEE); S.net = { spot: S.spot, a: clamp(dir, -.85, .85), t0: S.clock }; netAim = false; S.log.push([mins(), 'Verkkolupa']); Sfx.splash(true); for (let m = 3; m <= 13; m += 2.5) ring(mX(S.net.a, m), mY(m), 30 * scl(m), .9);
@@ -2273,8 +2453,9 @@ const Soppa = (() => {
       F.snd -= dt; if (F.snd <= 0) { if (fs.T >= .97) { Sfx.warn(); F.snd = .13; buzz(15); } else if (holding) { Sfx.ratchet(); F.snd = fs.run ? .12 : .07; } else if (fs.lineOut) { Sfx.drag(); F.snd = .08; } else F.snd = .05; }
       $('needle').style.left = clamp(fs.T / 1.2, 0, 1) * 100 + '%'; $('tension').classList.toggle('danger', fs.T >= 1);
       $('tLabel').textContent = fs.T >= 1 ? 'Katkeaa!' : fs.T < .07 ? 'Löysällä!' : fs.T > .86 ? 'Tiukalla!' : 'Kiristys'; $('stamBar').style.transform = `scaleX(${fs.s})`;
+      if (fs.done && fs.done !== 'landed' && fish.key === 'vanhin') grudge();
       if (fs.done === 'landed') { F.ft = t; $('fight').hidden = true; $('tension').classList.remove('danger'); hint('');
-        if (!S.own.haavi && fish.w > .8 && Math.random() < .2) { S.stats.lost++; taskEvent('lose'); return later('Karkasi rannassa!<small>haavi olisi auttanut</small>', Sfx.lose, 1.8); }
+        if (!S.own.haavi && fish.w > .8 && Math.random() < .2) { if (fish.key === 'vanhin') grudge(); S.stats.lost++; taskEvent('lose'); return later('Karkasi rannassa!<small>haavi olisi auttanut</small>', Sfx.lose, 1.8); }
         ph = 'lift'; t = 0; F.from = [x, y]; Sfx.splash(true); spray(x, y, 24, 280); }
       else if (fs.done === 'snap') { S.stats.lost++; taskEvent('lose'); const lost = isLure(); loseLure(); later(`Siima poikki!<small>${fs.seen ? fish.name.toLowerCase() : 'kala'} oli liikaa ${line().toLocaleString('fi-FI')} kilon siimalle${lost ? ', ja uistin meni mukana' : ''}</small>`, () => { Sfx.snap(); buzz(200); }, 2); }
       else if (fs.done === 'off') { S.stats.lost++; taskEvent('lose'); later('Kala irtosi koukusta<small>siima oli liian löysällä</small>', Sfx.lose, 1.6); }
@@ -2404,7 +2585,7 @@ const Soppa = (() => {
   let cutJ = null, cutT = 0;
   function cutscene(kind, weight, cap, done) { Sfx.init(); modalOpen = true; holding = false; $('toast').classList.remove('show'); $('msg').innerHTML = ''; Sfx.birdsQuiet(true); const el = $('cut'), au = Sfx.audio(); el.hidden = false; $('cutGo').hidden = true; $('cutCap').textContent = cap; $('cutCap').className = ''; void $('cutCap').offsetWidth; $('cutCap').className = 'show';
     if (cutJ) cutJ.stop(); cutJ = Juhla.play(kind, $('cutC'), { audio: au && au.ctx, dest: au && au.out, weight });
-    clearTimeout(cutT); cutT = setTimeout(() => { $('cutGo').hidden = false; }, kind === 'trophy' ? 9000 : 5500);
+    clearTimeout(cutT); cutT = setTimeout(() => { $('cutGo').hidden = false; }, kind === 'train' ? 10000 : kind === 'trophy' ? 9000 : 5500);
     $('cutGo').onclick = () => { clearTimeout(cutT); if (cutJ) cutJ.stop(); cutJ = null; el.hidden = true; Sfx.birdsQuiet(false); modalOpen = false; Sfx.click(); done(); }; }
   const rec = key => (S.J[key] && S.J[key].w) || 0;
   function finale() { cutscene('feast', rec('vanhin') || 16.2, 'Sinä sait Järven vanhimman, ja koko kylä juhlii!', finalePanel); }
@@ -2495,7 +2676,8 @@ const Soppa = (() => {
         panel(`<h2>${all.map(k => SPOTS[k].name).join(' ja ')} ${all.length > 1 ? 'aukesivat' : 'aukesi'}!</h2>${all.map(k => `<p><b style="color:var(--kulta)">${SPOTS[k].name}.</b> ${SPOTS[k].ds}</p>`).join('')}<p>Paikkaa vaihdetaan Kartta-napista ruudun yläreunassa. Uudella paikalla odottavat myös omat kalatehtävät.</p><button class="btn" id="go">Lähde: ${SPOTS[sp].name}</button><button class="btn ghost" id="close">Jää tähän</button>`); $('go').onclick = () => { Sfx.click(); closePanel(); travel(sp); }; } } });
   }
   const statsTable = () => `<h3>Tilanne</h3><table class="t"><tr><td>Peliaikaa</td><td>${mins()} min</td></tr><tr><td>Heittoja</td><td>${S.stats.casts}</td></tr><tr><td>Kaloja</td><td>${S.stats.fish}</td></tr><tr><td>Karanneita ja syötyjä syöttejä</td><td>${S.stats.lost}</td></tr><tr><td>Tehtäviä tehty</td><td>${S.stats.tasks}</td></tr><tr><td>Tuloja yhteensä</td><td>${fmt(S.stats.earned)}</td></tr></table>${S.log.length ? `<h3>Ostot ja peliaika</h3><table class="t">${S.log.slice(-14).map(l => `<tr><td>${l[1]}</td><td>${l[0]} min</td></tr>`).join('')}</table>` : ''}`;
-  function travel(id) { if (!open(id) || id === S.spot) return; S.spot = id; F = null; trapAim = netAim = false; { const fl = (SPOTS[id].flies || []).filter(b => S.inv[b] > 0); if (fl.length && !fl.includes(S.bait)) S.bait = fl[0]; } ph = 'prep'; t = 0; fillTasks(id); initRises(); buildScene(); initShadows(); msg(SPOTS[id].name); hud(); prepHint(); save(); if (SPOTS[id].flies && !SPOTS[id].flies.some(b => S.inv[b] > 0)) toast(`Tällä paikalla ottavat parhaiten: ${SPOTS[id].flies.map(b => BAITS[b].long.toLowerCase()).join(' ja ')}. Niitä saa kyläkaupasta.`, 4200); }
+  function travel(id, now) { if (!open(id) || id === S.spot) return; if (SPOTS[id].lappi && !S.juna && !now) { S.juna = true; save(); return cutscene('train', 0, 'Yöjuna vie sinut Lappiin', () => travel(id, true)); } // ensimmäinen matka Lappiin: junamatka-animaatio
+    S.spot = id; F = null; trapAim = netAim = false; { const fl = (SPOTS[id].flies || []).filter(b => S.inv[b] > 0); if (fl.length && !fl.includes(S.bait)) S.bait = fl[0]; } ph = 'prep'; t = 0; fillTasks(id); initRises(); buildScene(); initShadows(); msg(SPOTS[id].name); hud(); prepHint(); save(); if (SPOTS[id].flies && !SPOTS[id].flies.some(b => S.inv[b] > 0)) toast(`Tällä paikalla ottavat parhaiten: ${SPOTS[id].flies.map(b => BAITS[b].long.toLowerCase()).join(' ja ')}. Niitä saa kyläkaupasta.`, 4200); }
   function mapPanel() {
     if (!(ph === 'prep' || ph === 'aim2')) return toast('Paikkaa voi vaihtaa heittojen välissä.'); Sfx.init(); Sfx.click(); ph = 'prep';
     panel(`<h2>Kartta</h2><p style="text-align:center">Nyt on ${TOD[scTod].name}. Vuorokaudenaika vaihtuu noin neljän minuutin välein ja vaikuttaa siihen, mikä kala syö.</p>
@@ -2557,16 +2739,21 @@ const Soppa = (() => {
     <b>5</b><span>Iso kala väsytetään: paina ja vedä, päästä ja löysää. Jokainen laji potkii omalla tavallaan.</span>
     <b>6</b><span>Tehtävät-napista löytyy neljä kalatehtävää tälle paikalle. Kartta-napista vaihdat kalapaikkaa.</span>
     <b>7</b><span>Kaupasta saa katiskan ja veneen omistaja myös verkot. Ne lasketaan ja koetaan Pyydykset-napista, joka ilmestyy Tehtävät-napin alle.</span></div>`;
-  function intro() { panel(`<h2>Kalasoppa</h2><p>Olet kotilaiturilla mato-onki kädessä. Taskussa on ${fmt(S.money)} ja purkissa ${S.inv.dug} kaivettua matoa. Kalat myydään kyläkaupassa, ja kyläläiset tilaavat aineksia soppiinsa.</p>${HOW}<button class="btn" id="go">Ongelle!</button>`); $('go').onclick = () => { Sfx.init(); Sfx.click(); S.intro = true; S.seen2 = true; S.seen3 = true; S.seen4 = true; S.seen5 = true; S.seen6 = true; S.seen7 = true; S.seen8 = true; S.seen9 = true; S.seen10 = true; closePanel(); }; }
+  function intro() { // tarina ensin, ohjeet sen jälkeen
+    panel(`<h2>Kalasoppa</h2><canvas id="introFish" width="440" height="273"></canvas><p>Sinä rakastat kalastusta, ja edessä on kokonainen kesä papan luona järven rannalla.</p><p>Eräänä iltana pappa kertoi tarinan. Ulkoluotojen takana lymyää <b style="color:var(--kulta)">Järven vanhin</b>, valtava hauki, jonka hän näki nuorena. Moni on saanut sen koukkuun, mutta kukaan ei ole saanut sitä ylös.</p><p>Sinä päätit saada sen satimeen. Matka ulkoluodoille on pitkä: aloitat kotilaiturilta mato-ongella ja tarvitset parempia välineitä, veneen ja paljon taitoa.</p><button class="btn" id="go">Jatka</button>`);
+    try { $('introFish').getContext('2d').drawImage(Art.fishSprite('vanhin', 440), 0, 0); } catch (e) {}
+    $('go').onclick = () => { Sfx.init(); Sfx.click(); intro2(); }; }
+  function intro2() { panel(`<h2>Näin pääset alkuun</h2><p>Olet kotilaiturilla mato-onki kädessä. Taskussa on ${fmt(S.money)} ja purkissa ${S.inv.dug} kaivettua matoa. Kalat myydään kyläkaupassa, ja kyläläiset tilaavat aineksia soppiinsa.</p>${HOW}<button class="btn" id="go">Ongelle!</button>`); $('go').onclick = () => { Sfx.init(); Sfx.click(); S.intro = true; S.seen2 = true; S.seen3 = true; S.seen4 = true; S.seen5 = true; S.seen6 = true; S.seen7 = true; S.seen8 = true; S.seen9 = true; S.seen10 = true; closePanel(); }; }
   function menu() {
     Sfx.init(); Sfx.click();
     panel(`<h2>Ohjeet</h2>${HOW}<p>Välineet nyt: ${rod().name} (heitto ${rod().reach} m, koukku ${fmtM(maxD())}), ${lineName(S.line).toLowerCase()} kestää ${line().toLocaleString('fi-FI')} kg${GEAR.filter(x => S.own[x.id]).map(x => ', ' + x.name.toLowerCase()).join('')}.</p>
       ${statsTable()}<button class="btn" id="snd">Äänet: ${Sfx.muted ? 'pois' : 'päällä'}</button>
-      ${S.done ? '<button class="btn ghost" id="rw1">Katso kyläjuhla uudelleen</button>' : ''}${S.done2 ? '<button class="btn ghost" id="rw2">Katso lohitrofee uudelleen</button>' : ''}
+      ${S.juna ? '<button class="btn ghost" id="rw3">Katso junamatka uudelleen</button>' : ''}${S.done ? '<button class="btn ghost" id="rw1">Katso kyläjuhla uudelleen</button>' : ''}${S.done2 ? '<button class="btn ghost" id="rw2">Katso lohitrofee uudelleen</button>' : ''}
       ${IOSAPP ? `<button class="btn ghost" id="fullh">Koko näytön korkeus (kokeilu): ${FULLH() ? 'päällä' : 'pois'}</button><p class="note">Kokeilu poistaa alareunan tumman kaistan, jos puhelin sallii sen. Jos alareuna leikkautuu, kytke takaisin pois.</p>` : ''}
       ${typeof SND_CREDITS !== 'undefined' ? `<h3>Lintujen äänet</h3><p class="note">Aidot äänitykset: xeno-canto.org, lisenssi CC BY-NC-SA 4.0. ${SND_CREDITS.map(c => `${c[0]}: ${c[1]} (${c[2]})`).join(' · ')}. Äänityksistä on leikattu lyhyet pätkät.</p>` : ''}
-      ${TEST ? `<div class="testi"><b>Testityökalut</b><div><button data-t="money">+50 €</button><button data-t="money2">+500 €</button><button data-t="baits">+20 jokaista syöttiä</button><button data-t="open">Avaa kaikki rannat</button><button data-t="time">Seuraava vuorokaudenaika</button><button data-t="soak">Puoli vuorokautta eteenpäin</button><button data-t="cut1">Näytä kyläjuhla</button><button data-t="cut2">Näytä lohitrofee</button><button data-t="big">Seuraava kala iso</button><button data-t="tasks">Uudet tehtävät</button><button data-t="gear">Vapa ja siima +1</button><button data-t="allgear">Kaikki välineet, uistimet ja oppaan sivut</button><button data-t="nobait">Syötit nollaan</button><button data-t="reset">Aloita alusta</button></div></div>` : ''}
+      ${TEST ? `<div class="testi"><b>Testityökalut</b><div><button data-t="money">+50 €</button><button data-t="money2">+500 €</button><button data-t="baits">+20 jokaista syöttiä</button><button data-t="open">Avaa kaikki rannat</button><button data-t="time">Seuraava vuorokaudenaika</button><button data-t="soak">Puoli vuorokautta eteenpäin</button><button data-t="cut1">Näytä kyläjuhla</button><button data-t="cut2">Näytä lohitrofee</button><button data-t="cut3">Näytä junamatka</button><button data-t="story">Näytä alkutarina</button><button data-t="big">Seuraava kala iso</button><button data-t="tasks">Uudet tehtävät</button><button data-t="gear">Vapa ja siima +1</button><button data-t="allgear">Kaikki välineet, uistimet ja oppaan sivut</button><button data-t="nobait">Syötit nollaan</button><button data-t="reset">Aloita alusta</button></div></div>` : ''}
       <button class="btn ghost" id="close">Takaisin kalaan</button>`);
+    if ($('rw3')) $('rw3').onclick = () => { closePanel(); cutscene('train', 0, 'Yöjuna Lappiin', () => prepHint()); };
     if ($('rw1')) $('rw1').onclick = () => { closePanel(); cutscene('feast', rec('vanhin') || 16.2, 'Kyläjuhla Järven vanhimman kunniaksi', () => prepHint()); };
     if ($('rw2')) $('rw2').onclick = () => { closePanel(); cutscene('trophy', rec('lohi') || 11.4, 'Joen kuningas papan takan päällä', () => prepHint()); };
     if ($('fullh')) $('fullh').onclick = () => { try { localStorage.setItem('kalasoppa.koko', FULLH() ? '0' : '1'); } catch (e) {} Sfx.click(); resize(); menu(); };
@@ -2574,7 +2761,7 @@ const Soppa = (() => {
     $('modalBody').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const k = b.dataset.t; Sfx.click();
       if (k === 'money') S.money = r2(S.money + 50); else if (k === 'money2') S.money = r2(S.money + 500); else if (k === 'baits') { ['moto', 'toukka', 'taikina'].forEach(x => S.inv[x] += 20); }
       else if (k === 'open') { PASSES.forEach(p => S.own[p.id] = true); giveFlyKit(); } else if (k === 'tasks') { delete S.tasks[S.spot]; S.tasks[S.spot] = []; fillTasks(S.spot); } else if (k === 'allgear') { giveFlyKit(); SPOT_ORDER.forEach(x => S.guide[x] = true); GEAR.forEach(x => S.own[x.id] = true); LURES.forEach(x => S.inv[x] += 4); FLYS.forEach(x => S.inv[x] += 4); }
-      else if (k === 'cut1') { closePanel(); return finale(); } else if (k === 'cut2') { closePanel(); return finale2(); }
+      else if (k === 'cut1') { closePanel(); return finale(); } else if (k === 'cut2') { closePanel(); return finale2(); } else if (k === 'cut3') { closePanel(); return cutscene('train', 0, 'Yöjuna vie sinut Lappiin', () => prepHint()); } else if (k === 'story') return intro();
       else if (k === 'soak') { S.clock += NET_SOAK; closePanel(); if (ph === 'prep') toPrep(); return toast('Puoli vuorokautta kului.'); } else if (k === 'gear') { S.rod = Math.min(RODS.length - 1, S.rod + 1); S.line = Math.min(LINES.length - 1, S.line + 1); } else if (k === 'time') { S.clock = (Math.floor(S.clock / TOD_SECS) + 1) * TOD_SECS; closePanel(); if (ph === 'prep') toPrep(); return; }
       else if (k === 'nobait') { for (const x in S.inv) S.inv[x] = 0; } else if (k === 'big') { forceBig = true; closePanel(); return toast('Seuraava tärppi on tämän paikan iso kala.'); }
       else if (k === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); return; } save(); hud(); menu(); });
@@ -2600,7 +2787,7 @@ const Soppa = (() => {
     last = performance.now(); requestAnimationFrame(loop);
   }
   return { start, S, get phase() { return ph; }, get F() { return F; }, get fs() { return fs; }, get pw() { return pw; }, get dir() { return dir; },
-    _t: { rates: () => rates(), rebuild: () => buildScene(), guideRows, fx: () => F && mX(F.a, F.m) / W, setF: f => { F = f; }, travel, setAim: (a, p) => { aimT = ((a + 1) / 2) / .42; if (p != null) { ph = 'aim2'; t = 1; aimT = p / .62; } }, fightInit, fightTick, wcap, rollWeight, own: () => S.own, quiz: () => quiz, lift: () => lift, trapRoll, startHaul, trapPanel, haul: () => haul, aims: () => [trapAim, netAim], rz: () => RZ, flyMark: () => flyMark(), flyDown, flyUp, sonarHint: () => sonarHint(), taskEvent, fillTasks, prog, claim, tdef } };
+    _t: { rates: () => rates(), rebuild: () => buildScene(), guideRows, fx: () => F && mX(F.a, F.m) / W, setF: f => { F = f; }, travel: id => travel(id, true), grudge, setAim: (a, p) => { aimT = ((a + 1) / 2) / .42; if (p != null) { ph = 'aim2'; t = 1; aimT = p / .62; } }, fightInit, fightTick, wcap, rollWeight, own: () => S.own, quiz: () => quiz, lift: () => lift, trapRoll, startHaul, trapPanel, haul: () => haul, aims: () => [trapAim, netAim], rz: () => RZ, flyMark: () => flyMark(), flyDown, flyUp, sonarHint: () => sonarHint(), taskEvent, fillTasks, prog, claim, tdef } };
 })();
 Soppa.start();
 
