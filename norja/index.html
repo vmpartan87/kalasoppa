@@ -189,7 +189,10 @@ body.norja #depth .pm{display:none}
 .item .ds b{color:var(--kulta);font-weight:700}
 .item .ds .bar{display:block;height:6px;border-radius:3px;background:rgba(255,244,220,.16);margin-top:6px;overflow:hidden}
 .item .ds .bar i{display:block;height:100%;background:var(--kulta);border-radius:3px}
-.sum.top{margin:2px 0 4px}.item.soon .buy{background:none;border-color:rgba(255,244,220,.3);box-shadow:none;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.sum.top{margin:2px 0 4px}
+.item .nm i.lv{font-style:normal;font-size:12px;font-weight:700;color:var(--kulta);border:1px solid rgba(240,193,75,.45);border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap;vertical-align:1px}.note b{color:var(--kulta)}
+.item .ds .rq{display:block;margin-top:4px;font-weight:700}.item .ds .rq .no{color:#ff9a8a}.item .ds .rq .ok{color:#9fe0a8}
+.item.soon .buy{background:none;border-color:rgba(255,244,220,.3);box-shadow:none;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
 .item.done .buy{background:none;border-color:var(--kulta);color:var(--kulta);box-shadow:none}
 table.t{width:100%;border-collapse:collapse;font-size:14.5px;font-weight:500;font-variant-numeric:tabular-nums}
 table.t td,table.t th{padding:4px 4px;border-bottom:1px solid rgba(255,244,220,.12);text-align:left}
@@ -880,13 +883,14 @@ const SND_NAMES = { tali: 'Talitiainen', peippo: 'Peippo', pajulintu: 'Pajulintu
 
 /* ===== Äänet: syntetisoidaan Web Audiolla, ei äänitiedostoja ===== */
 const Sfx = (() => {
-  let ctx = null, master = null, nbuf = null, muted = false, spinT = null, cuckooT = null, out = null, anticG = null, birdBus = null, scene = 'aamu';
+  let ctx = null, master = null, nbuf = null, muted = false, spinT = null, cuckooT = null, out = null, anticG = null, birdBus = null, dry = null, scene = 'aamu';
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       master = ctx.createGain(); master.gain.value = muted ? 0 : .9;
       const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+      dry = ctx.createGain(); dry.gain.value = muted ? 0 : 1; dry.connect(ctx.destination); // lintuvisan äänet soivat tätä kautta sellaisenaan: ei kaikua eikä kompressoria
       nbuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = nbuf.getChannelData(0); let last = 0;
       for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .04 * w) / 1.04; d[i] = w * .6 + last * 6; }
       ambient();
@@ -908,12 +912,11 @@ const Sfx = (() => {
     const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
     s.buffer = nbuf; s.loop = true; fl.type = 'lowpass'; fl.frequency.value = 520; g.gain.value = .05; lfo.frequency.value = .17; lg.gain.value = .03;
     lfo.connect(lg); lg.connect(g.gain); s.connect(fl); fl.connect(g); g.connect(master); s.start(); lfo.start();
-    // lintujen ääniväylä: hento kaiku tekee laulusta metsän takaa kuuluvaa
-    birdBus = ctx.createGain(); const dl = ctx.createDelay(.6), fb = ctx.createGain(), wet = ctx.createGain(); dl.delayTime.value = .23; fb.gain.value = .26; wet.gain.value = .2;
-    birdBus.connect(master); birdBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(master);
+    // lintujen ääniväylä kalastaessa: vain hento tilan tuntu. Toistuvaa kaikua ei ole, koska se sotkee laulun rytmin, josta laji tunnistetaan.
+    birdBus = ctx.createGain(); birdBus.connect(master);
     { const cv = ctx.createConvolver(), n = Math.floor(ctx.sampleRate * 1.7), ir = ctx.createBuffer(2, n, ctx.sampleRate), rv = ctx.createGain(); // metsän ja järvenselän kaiku: vaimeneva kohinaheräte
       for (let c = 0; c < 2; c++) { const dta = ir.getChannelData(c); for (let i = 0; i < n; i++) dta[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.4) * Math.min(1, i / 500); }
-      cv.buffer = ir; rv.gain.value = .3; birdBus.connect(cv); cv.connect(rv); rv.connect(master); }
+      cv.buffer = ir; rv.gain.value = .12; birdBus.connect(cv); cv.connect(rv); rv.connect(master); }
     loadSnd(); cuckooT = setTimeout(birdTick, 2500);
   }
   /* ---- Linnut: aamulla ja päivällä laulua, illalla käki, yöllä hiljaista ---- */
@@ -938,7 +941,7 @@ const Sfx = (() => {
   function loadSnd() { if (typeof SND === 'undefined') return; for (const k in SND) SND[k].forEach(b64 => { try { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); ctx.decodeAudioData(u.buffer, buf => { (BUF[k] = BUF[k] || []).push(buf); }, () => {}); } catch (e) {} }); }
   const LAST = {}; let live = [], quiet = false, qsrc = null; // live: parhaillaan soivat linnut, jotta nimen voi näyttää ruudulla
   function playSnd(name, vol, delay, pan) { const l = BUF[name]; if (!l || !l.length) return 0; const others = l.filter(b => b !== LAST[name]), buf = pick(others.length ? others : l); LAST[name] = buf; // ei samaa pätkää kahdesti peräkkäin
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; src.playbackRate.value = R(.98, 1.02); g.gain.value = vol; src.connect(g);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = vol; src.connect(g);
     if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan || 0; g.connect(pn); pn.connect(birdBus); } else g.connect(birdBus); // jokainen lintu laulaa omasta suunnastaan
     src.start(ctx.currentTime + (delay || 0)); live.push({ name, src, t0: ctx.currentTime + (delay || 0), t1: ctx.currentTime + (delay || 0) + buf.duration }); return buf.duration + (delay || 0); }
   const sing = (name, v) => { if (quiet) return 0; const pan = R(-.85, .85); let len = playSnd(name, v, 0, pan); if (len && name === 'tali') { const n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) len = playSnd(name, v, len + R(.5, 1.6), pan); } // talitiainen toistaa lyhyttä säettään
@@ -975,13 +978,13 @@ const Sfx = (() => {
   const seq = (notes, step, d, type, v) => notes.forEach((n, i) => n && tone(n, i * step, d, type, v));
   return {
     init, get muted() { return muted; }, audio() { return ctx ? { ctx, out: master } : null; }, // juhlakohtausten musiikki soi saman äänenvoimakkuuden ja mykistyksen kautta
-    setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .9; },
+    setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .9; if (dry) dry.gain.value = m ? 0 : 1; },
     setScene(id) { if (id === scene) return; scene = id; if (ctx) { clearTimeout(cuckooT); cuckooT = setTimeout(birdTick, 1800); } }, // vuorokaudenaika vaihtaa linnut
     birdTest(name) { if (ctx) return sing(name, .25); },
     singing() { if (!ctx || muted || quiet) return []; const now = ctx.currentTime; live = live.filter(l => l.t1 > now); const out = []; live.forEach(l => { if (l.t0 <= now + .05 && l.t1 - now > .25 && !out.includes(l.name)) out.push(l.name); }); return out; }, // lajit, jotka laulavat juuri nyt
     birdsQuiet(q) { quiet = !!q; if (quiet) { live.forEach(l => { try { if (l.src) l.src.stop(); } catch (e) {} }); live = []; } }, // lintuvisan ajaksi taustalinnut vaikenevat
     clips(name) { return (BUF[name] || []).length; },
-    quizPlay(name, i) { if (!ctx) return 0; this.quizStop(); const l = BUF[name]; if (!l || !l.length) return 0; const buf = l[i % l.length], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = .55; src.connect(g); g.connect(birdBus); src.start(); qsrc = src; return buf.duration; },
+    quizPlay(name, i) { if (!ctx) return 0; this.quizStop(); const l = BUF[name]; if (!l || !l.length) return 0; const buf = l[i % l.length], src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = .75; src.connect(g); g.connect(dry || master); src.start(); qsrc = src; return buf.duration; },
     quizStop() { try { if (qsrc) qsrc.stop(); } catch (e) {} qsrc = null; }, birdsReady() { return Object.keys(BUF).map(k => k + ':' + BUF[k].length).join(' '); },
     click() { tone(880, 0, .05, 'triangle', .1); },
     bet(up) { tone(up ? 660 : 520, 0, .07, 'triangle', .12); tone(up ? 880 : 400, .05, .08, 'triangle', .1); },
@@ -2069,7 +2072,9 @@ if (NORJA) {
     haisyotti: { sd: 'Kokonainen seiti teräsperukkeessa: sillihaille ja holkerille.', need: 'tutka', name: 'Haisyötti', long: 'Haisyötti', k: 1.2, lure: true, box: 1, price: 110, sink: 16, rise: 12, col: '#c8d8d0', ds: 'Kokonainen seiti isossa koukussa ja teräsperuke. Sillihaille ja holkerille.' },
     jattijigi: { sd: 'Ainoa, johon ruijanpallas kunnolla iskee.', need: 'alus', name: 'Jättijigi', long: 'Jättijigi', k: 1.2, lure: true, box: 1, price: 50, sink: 9, rise: 7, col: '#ff6ad0', ds: 'Puolimetrinen kumikala raskaalla päällä. Ainoa, johon ruijanpallas kunnolla iskee.' }
   });
-  BAIT_ORDER.length = 0; BAIT_ORDER.push('simpukka', 'katka', 'pilkki', 'litka', 'syvapilkki', 'raskaspilkki', 'jattijigi', 'haisyotti');
+  // Täky: alle kilon kala omasta saaliista painotetussa koukussa. Ei maksa mitään, mutta kuluu, ja siihen ottavat vain petokalat, keskimäärin tavallista isommat.
+  BAITS.taky = { name: 'Täky', long: 'Täkykala', k: 1.3, lure: true, eat: true, sink: 6, rise: 5, col: '#dfe9ee', ds: 'Pieni kala omasta saaliistasi. Isot petokalat ottavat siihen.' };
+  BAIT_ORDER.length = 0; BAIT_ORDER.push('simpukka', 'katka', 'pilkki', 'litka', 'syvapilkki', 'raskaspilkki', 'jattijigi', 'haisyotti', 'taky');
   LURES.length = 0; LURES.push('pilkki', 'litka', 'syvapilkki', 'raskaspilkki', 'jattijigi', 'haisyotti');
   Object.assign(BM, {
     simpukka: { kampela: 1.5, kolja: 1.2, turska: .7, seiti: .6, makrilli: .3, lyyra: .1, merikissa: 1, keila: .6, molva: .3, punaahven: .5, pallas: 0 },
@@ -2082,37 +2087,39 @@ if (NORJA) {
   BM.raskaspilkki = Object.assign({}, BM.syvapilkki); BM.haisyotti = { holkeri: 1.8, sillihai: 1.6, pallas: .5, molva: .3, turska: .2, tonnikala: .3 };
   Object.keys(BM).forEach(b => { if (BAITS[b] && BAITS[b].lure) ['sillihai', 'tonnikala', 'holkeri'].forEach(k => { if (BM[b][k] == null) BM[b][k] = b === 'pilkki' || b === 'litka' || b === 'jattijigi' ? (k === 'tonnikala' ? .6 : k === 'sillihai' && b === 'jattijigi' ? .8 : 0) : 0; }); }); // jättiläiset eivät syö simpukkaa
   ['simpukka', 'katka', 'syvapilkki', 'raskaspilkki', 'pilkki', 'litka'].forEach(b => ['seiti', 'lyyra', 'kolja', 'kampela', 'keila', 'punaahven', 'makrilli', 'merikissa'].forEach(k => { if (BM.haisyotti[k] == null) BM.haisyotti[k] = 0; }));
-  BAITSIZE.jattijigi = { turska: { sk: -1.2 }, molva: { sk: -.8 } }; // iso jigi valikoi isoja
+  BM.taky = { makrilli: 0, seiti: .5, turska: 1.4, kolja: 0, lyyra: 1.3, kampela: 0, merikissa: .6, keila: .6, molva: 1.2, punaahven: 0, pallas: 1, sillihai: 1.3, tonnikala: 1.5, holkeri: .8 };
+  BAITSIZE.jattijigi = { turska: { sk: -1.2 }, molva: { sk: -.8 } }; BAITSIZE.taky = { seiti: { sk: -1.2 }, turska: { sk: -.9 }, lyyra: { sk: -.8 }, molva: { sk: -.6 }, pallas: { sk: -.3 } }; // iso jigi ja täky valikoivat isoja
   [{ turska: 1.2, lyyra: 1.4, seiti: 1.2, makrilli: 1.1 }, { makrilli: 1.3, kampela: 1.1, lyyra: .7 }, { lyyra: 1.4, turska: 1.2, pallas: 1.3, makrilli: 1.2 }, { molva: 1.3, keila: 1.2, merikissa: 1.2, makrilli: .6, pallas: 1.1 }].forEach((m, i) => Object.assign(TOD[i].m, m));
   // Vavat: reach = heittomatka, deep = siimaa kelalla (m), kg = kuinka painavan vedon vapa kestää. Väsytyksessä ratkaisee heikompi vavasta ja siimasta.
   RODS.length = 0; RODS.push(
     { name: 'Ei välineitä', reach: 0, maxDepth: 0, deep: 0, kg: 0, none: true },
     { name: 'Käsisiima ja koukku', reach: 5, deep: 20, kg: 4, hand: true },
-    { name: 'Laiturivapa', reach: 7, deep: 30, kg: 7, price: 28 },
-    { name: 'Merivapa', reach: 9, deep: 50, kg: 12, price: 70 },
-    { name: 'Tukeva merivapa', reach: 10, deep: 75, kg: 20, price: 120 },
-    { name: 'Jigivapa', reach: 12, deep: 100, kg: 32, price: 240 },
-    { name: 'Raskas jigivapa', reach: 13, deep: 130, kg: 50, price: 400 },
-    { name: 'Syvänmeren vapa', reach: 14, deep: 180, kg: 80, price: 630 },
-    { name: 'Pallasvapa', reach: 14, deep: 230, kg: 130, price: 900 },
-    { name: 'Suurkalavapa', reach: 14, deep: 320, kg: 220, price: 2400 },
-    { name: 'Sähkökelavapa', reach: 14, deep: 450, kg: 450, price: 5000 });
+    { name: 'Laiturivapa', reach: 7, deep: 30, kg: 7, price: 14 },
+    { name: 'Merivapa', reach: 9, deep: 50, kg: 12, price: 35 },
+    { name: 'Tukeva merivapa', reach: 10, deep: 75, kg: 20, price: 60 },
+    { name: 'Jigivapa', reach: 12, deep: 100, kg: 32, price: 120 },
+    { name: 'Raskas jigivapa', reach: 13, deep: 130, kg: 50, price: 200 },
+    { name: 'Syvänmeren vapa', reach: 14, deep: 180, kg: 80, price: 315 },
+    { name: 'Pallasvapa', reach: 14, deep: 230, kg: 130, price: 450 },
+    { name: 'Suurkalavapa', reach: 14, deep: 320, kg: 220, price: 1400 },
+    { name: 'Sähkökelavapa', reach: 14, deep: 450, kg: 450, price: 2500 });
   RODS.forEach(r => { r.maxDepth = r.deep; });
-  LINES.length = 0; LINES.push({ mm: '0,25', kg: 3 }, { mm: '0,30', kg: 5, price: 14 }, { mm: '0,40', kg: 8, price: 30 }, { mm: '0,18', kg: 12, price: 45, name: 'Punottu siima 0,18' }, { mm: '0,23', kg: 18, price: 80, name: 'Punottu siima 0,23' },
-    { mm: '0,28', kg: 26, price: 135, name: 'Punottu siima 0,28' }, { mm: '0,33', kg: 38, price: 215, name: 'Punottu siima 0,33' }, { mm: '0,40', kg: 55, price: 315, name: 'Punottu siima 0,40' },
-    { mm: '0,50', kg: 80, price: 450, grace: 1.15, name: 'Syvänmeren siima', ds: 'Sietää ylikiristystä vähän pidempään ennen kuin katkeaa.' }, { mm: '0,65', kg: 120, price: 720, grace: 1.2, name: 'Pallassiima', ds: 'Sietää ylikiristystä pidempään ennen kuin katkeaa.' },
-    { mm: '0,80', kg: 180, price: 1300, grace: 1.3, name: 'Suurkalasiima', ds: 'Tonnikalan ja sillihain siima. Sietää ylikiristystä selvästi pidempään.' }, { mm: '1,00', kg: 260, price: 3200, grace: 1.4, name: 'Haisiima', ds: 'Tonnikalan ja pienemmän holkerin siima.' }, { mm: '1,30', kg: 400, price: 6000, grace: 1.5, name: 'Jäämeren vaijerisiima', ds: 'Paksuin siima, mitä kelalle mahtuu. Tehty isoimmille holkereille.' });
+  LINES.length = 0; LINES.push({ mm: '0,25', kg: 3 }, { mm: '0,30', kg: 5, price: 7 }, { mm: '0,40', kg: 8, price: 15 }, { mm: '0,18', kg: 12, price: 22.5, name: 'Punottu siima 0,18' }, { mm: '0,23', kg: 18, price: 40, name: 'Punottu siima 0,23' },
+    { mm: '0,28', kg: 26, price: 67.5, name: 'Punottu siima 0,28' }, { mm: '0,33', kg: 38, price: 107.5, name: 'Punottu siima 0,33' }, { mm: '0,40', kg: 55, price: 157.5, name: 'Punottu siima 0,40' },
+    { mm: '0,50', kg: 80, price: 225, grace: 1.15, name: 'Syvänmeren siima', ds: 'Sietää ylikiristystä vähän pidempään ennen kuin katkeaa.' }, { mm: '0,65', kg: 120, price: 360, grace: 1.2, name: 'Pallassiima', ds: 'Sietää ylikiristystä pidempään ennen kuin katkeaa.' },
+    { mm: '0,80', kg: 180, price: 650, grace: 1.3, name: 'Suurkalasiima', ds: 'Tonnikalan ja sillihain siima. Sietää ylikiristystä selvästi pidempään.' }, { mm: '1,00', kg: 260, price: 1600, grace: 1.4, name: 'Haisiima', ds: 'Tonnikalan ja pienemmän holkerin siima.' }, { mm: '1,30', kg: 400, price: 3000, grace: 1.5, name: 'Jäämeren vaijerisiima', ds: 'Paksuin siima, mitä kelalle mahtuu. Tehty isoimmille holkereille.' });
   GEAR.length = 0; GEAR.push(
     { id: 'sumppu', name: 'Kylmälaukku', price: 36, ds: 'Saalis pysyy tuoreena jäiden päällä. Mukaan mahtuu 25 kg (muovikassiin 6 kg).', sd: 'Saaliille tilaa 25 kg. Muovikassiin mahtuu vain 6 kg.', icon: 'cooler' },
     { id: 'haavi', name: 'Haavi', price: 28, ds: 'Alle 8 kilon kalat eivät karkaa pinnassa, ja ne saa ylös vähän aiemmin.', sd: 'Alle 8 kilon kalat eivät karkaa pinnassa.', icon: 'net' },
     { id: 'koukku', name: 'Nostokoukku', price: 135, ds: 'Yli 8 kilon kalat eivät mahdu haaviin. Nostokoukulla ne eivät karkaa pinnassa, ja ne saa ylös vähän aiemmin.', sd: 'Yli 8 kilon kalat eivät mahdu haaviin. Tällä ne eivät karkaa pinnassa.', need: 'haavi', icon: 'gaff' },
     { id: 'kaiku', name: 'Kaikuluotain', price: 90, ds: 'Näyttää syvyysmittarissa, millä syvyydellä kalat ovat pilkin alla. Kaari on vihreä, kun pilkki on kalan korkeudella. Meressä ilman tätä kalastat sokkona.', sd: 'Näyttää, millä syvyydellä kalat ovat pilkin alla.', need: 'vene', icon: 'sonar' });
+  // Kulkuvälineet. min = välineet, jotka pitää olla ennen kuin seuraaville vesille pääsee (vavan ja siiman taso): muuten syvälle voisi oikaista liian heikoilla välineillä.
   PASSES.length = 0; PASSES.push(
-    { id: 'vene', name: 'Soutuvene', price: 100, ds: 'Avaa Vuonon suun. Veneeseen mahtuu 80 kg saalista.', icon: 'boat' },
-    { id: 'motor', name: 'Perämoottori', price: 250, ds: 'Avaa Virtasalmen, jossa isot seitit ja lyyrat vaanivat virrassa.', icon: 'motor', req: 'vene' },
-    { id: 'alus', name: 'Kalastusalus', price: 600, ds: 'Avaa Syvän vuonon: yli sadan metrin syvyys, molvat ja ruijanpallas. Ruumaan mahtuu 400 kg.', icon: 'alus', req: 'motor' },
-    { id: 'tutka', name: 'Tutka ja merikartta', price: 1200, ds: 'Avaa Ulkoluodot avomeren reunalla: jättiturskat, sillihait ja lintuparvien alla tonnikalat.', icon: 'tutka', req: 'alus' },
-    { id: 'troolari', name: 'Jäämerialus', price: 2200, ds: 'Avaa Jäämeren syvänteen: meren suurimmat ruijanpallakset ja pimeässä vaeltava holkeri. Ruumaan mahtuu 1500 kg.', icon: 'jaalus', req: 'tutka' });
+    { id: 'vene', name: 'Vanha soutuvene', price: 100, ds: 'Avaa Vuonon suun. Veneeseen mahtuu 80 kg saalista.', icon: 'boat', min: { rod: 2, line: 2 } },
+    { id: 'motor', name: 'Perämoottori', price: 250, ds: 'Avaa Virtasalmen, jossa isot seitit ja lyyrat vaanivat virrassa.', icon: 'motor', req: 'vene', min: { rod: 4, line: 4 } },
+    { id: 'alus', name: 'Kalastusaluksen vuokra', price: 700, ds: 'Laivuri Magnus vuokraa aluksensa koko kesäksi. Avaa Syvän vuonon: yli sadan metrin syvyys, molvat ja ruijanpallas. Ruumaan mahtuu 400 kg.', icon: 'alus', req: 'motor', min: { rod: 5, line: 6 } },
+    { id: 'tutka', name: 'Tutka ja merikartta', price: 1400, ds: 'Avaa Ulkoluodot avomeren reunalla: jättiturskat, sillihait ja lintuparvien alla tonnikalat.', icon: 'tutka', req: 'alus', min: { rod: 7, line: 8 } },
+    { id: 'troolari', name: 'Jäämerialuksen vuokra', price: 2200, ds: 'Jäänkestävä alus miehistöineen loppukesäksi. Avaa Jäämeren syvänteen: meren suurimmat ruijanpallakset ja pimeässä vaeltava holkeri. Ruumaan mahtuu 1500 kg.', icon: 'jaalus', req: 'tutka', min: { rod: 8, line: 9 } });
   // Paikat: parvi = lintuparven alla oleva kohta (vaihtaa paikkaa), pot = mitä rapumertaan menee, take = pedot, jotka voivat napata koukussa olevan pikkukalan
   Object.assign(SPOTS, {
     satama: { scene: {}, guide: 0, norja: true, jig: true, pier: true, birds: true, zn: {}, name: 'Satamalaituri', need: null, ds: 'Kalasataman laituri. Tolppien alla seitiä, hiekalla vasemmalla kampelaa, kauempana väylä syvenee.',
@@ -2144,7 +2151,7 @@ if (NORJA) {
     jaameri: { scene: {}, guide: 0, norja: true, jig: true, boat: true, zn: {}, name: 'Jäämeren syvänne', need: 'troolari', ds: 'Pohja on 150–400 metrissä, ja jäävuoret ajelehtivat horisontissa. Jättiturskat ja puna-ahvenet uivat välivedessä, molvat pohjassa. Penkalla oikealla asuvat meren suurimmat ruijanpallakset, ja syvimmässä haudassa suoraan edessä kaukana vaeltaa holkeri.',
       bottom: (a, m) => (Math.abs(a) < .35 && m > 9) ? 400 : (a > .4 && m > 4 && m < 10) ? 240 : 150 + 12 * m,
       zone: (a, m) => (Math.abs(a) < .35 && m > 9) ? 'hauta' : (a > .4 && m > 4 && m < 10) ? 'penkka' : m < 5 ? 'rinne' : 'syva',
-      fish: { punaahven: { _: 2 }, turska: { _: 1.2, rinne: 2 }, molva: { _: 2, syva: 3, hauta: .8 }, keila: { _: .8, rinne: 1.4 }, pallas: { rinne: 1, penkka: 2.2 }, holkeri: { hauta: 1, syva: .12 } },
+      fish: { punaahven: { _: 2.4 }, turska: { _: 1.6, rinne: 2.8 }, molva: { _: 2.6, syva: 3.6, hauta: .8 }, keila: { _: .8, rinne: 1.4 }, pallas: { rinne: 1.4, penkka: 2.2 }, holkeri: { hauta: 1, syva: .12 } },
       cap: { pallas: { _: 80, penkka: 140 }, turska: { _: 40 } }, skew: { molva: { _: -.5 }, punaahven: { _: -.5 }, turska: { _: -.8 }, pallas: { penkka: -1.1 } }, take: { molva: 1, pallas: .4, holkeri: .2 } }
   });
   SPOT_ORDER.length = 0; SPOT_ORDER.push('satama', 'vuono', 'salmi', 'avomeri', 'ulkoluodot', 'jaameri');
@@ -2178,6 +2185,7 @@ if (NORJA) {
     if (SPT.take) { S2('x', 'x1', { t: 'Isompi söi pienen', ic: Object.keys(SPT.take)[0], ds: 'Väsytä pientä kalaa niin, että iso peto nappaa sen kesken kelauksen, ja saa se ylös.', on: 'catch', n: 1, if: e => e.took, pay: rd(R * 3) }); }
     P.deep.forEach((d, i) => S2('d', 'd' + i, { t: i ? 'Vielä syvemmältä' : 'Syvältä', ic: 'target', ds: `Saa kala yli ${d} metrin syvyydestä.`, on: 'catch', n: 1, if: e => e.depth >= d, pay: rd(R * (1.8 + i)), ok: c => c.maxDepth >= d + 5 }));
     if (SPT.pot) { const ck = Object.keys(SPT.pot)[0], cf = SP[ck], cv = (cf.min + (cf.max - cf.min) * .35) * cf.price; [[2, 'Rapuja pöytään'], [4, 'Rapujuhlat'], [7, 'Rapukestit koko kylälle']].forEach((q, i) => S2('p', 'p' + i, { t: q[1], give: [[ck, q[0], 0, 0]], pay: rd(q[0] * cv * 1.3 + R * (1 + i)), ok: c => c.own.merta > 0 })); }
+    S2('y', 'y1', { t: 'Täkyllä isompaa', ic: 'taky', ds: 'Saa kala täkykalalla. Alle kilon kalan voi merkitä täkyksi saalislistasta, ja täky valitaan syöttinapista.', on: 'catch', n: 1, if: e => e.bait === 'taky', pay: rd(R * 2) }); S2('y', 'y3', { t: 'Täkymestari', ic: 'taky', ds: 'Saa kolme kalaa täkykalalla.', on: 'catch', n: 3, if: e => e.bait === 'taky', pay: rd(R * 5) });
     S2('n', 'n5', { t: 'Viisi kalaa putkeen', ic: 'target', ds: 'Saa viisi kalaa.', on: 'catch', n: 5, if: yes, pay: rd(R * 1.4) }); S2('n', 'n12', { t: 'Kova kalapäivä', ic: 'target', ds: 'Saa kaksitoista kalaa.', on: 'catch', n: 12, if: yes, pay: rd(R * 3) });
     NSTART[sp] = [`N${sp}_g_${P.start[0]}`, `N${sp}_z_${P.start[1]}`, `N${sp}_k2`]; });
   // Tarinatehtävät: yksi joka paikalla, palkintona yllätys. Peli tarjoaa nämä ensimmäisinä.
@@ -2247,6 +2255,7 @@ const Soppa = (() => {
   const isFly = () => !!spot().fly, giveFlyKit = () => { if (!S.own.perho) { S.own.perho = true; S.inv.pintaperho += 5; S.inv.nymfi += 3; } };
   const isLure = () => !!BAITS[S.bait].lure, holdName = () => NORJA ? (S.own.alus ? 'Ruuma' : S.own.vene ? 'Vene' : S.own.sumppu ? 'Kylmälaukku' : 'Kassi') : S.own.vene ? 'Vene' : S.own.sumppu ? 'Sumppu' : 'Ämpäri';
   const open = id => !SPOTS[id].need || !!S.own[SPOTS[id].need], tod = () => Math.floor(S.clock / TOD_SECS) % 4;
+  const canTaky = f => NORJA ? f.w <= 1 && SP[f.key].base > 0 : f.w <= TAKY_MAX; // Norjassa täkyksi kelpaa alle kilon kala, ei rapu
   const takyList = () => S.bucket.filter(f => f.t), sellable = () => S.bucket.filter(f => !f.k && !f.t), sellVal = () => r2(sellable().reduce((a, f) => a + f.v, 0));
   const count = b => b === 'taky' ? takyList().length : (S.inv[b] || 0), baits = () => BAIT_ORDER.filter(b => count(b) > 0 && (!BAITS[b].lure || S.own.virveli || NORJA) && !!BAITS[b].fly === !!spot().fly), anyBait = () => baits().length > 0;
   const bucketKg = () => S.bucket.reduce((a, f) => a + f.w, 0), bucketVal = () => r2(S.bucket.reduce((a, f) => a + f.v, 0)), full = () => bucketKg() >= cap() - 1e-9;
@@ -2443,7 +2452,7 @@ const Soppa = (() => {
       if (kind === 'lippa') { q.beginPath(); q.moveTo(20, 50); q.lineTo(80, 50); q.stroke(); q.fillStyle = Art.lg(q, 30, 30, 60, 70, [[0, '#ffffff'], [.5, '#c9d6de'], [1, '#7d8f9c']]); q.beginPath(); q.ellipse(46, 42, 20, 11, -.5, 0, TAU); q.fill(); q.strokeStyle = '#3a4852'; q.lineWidth = 1.5; q.stroke(); q.fillStyle = '#e2452f'; q.beginPath(); q.ellipse(68, 50, 7, 5, 0, 0, TAU); q.fill(); q.strokeStyle = '#dfe9f0'; q.lineWidth = 3; q.beginPath(); q.arc(82, 58, 8, -1.4, 2.4); q.stroke(); }
       else if (kind === 'jigi') { q.fillStyle = '#8a97a2'; q.beginPath(); q.arc(30, 46, 12, 0, TAU); q.fill(); q.fillStyle = '#111'; q.beginPath(); q.arc(27, 43, 3, 0, TAU); q.fill(); q.fillStyle = Art.lg(q, 36, 0, 90, 0, [[0, '#d7f25a'], [1, '#5fae2a']]); q.beginPath(); q.moveTo(38, 38); q.quadraticCurveTo(66, 34, 78, 46); q.quadraticCurveTo(92, 40, 88, 62); q.quadraticCurveTo(66, 58, 38, 56); q.fill(); q.beginPath(); q.arc(34, 66, 9, -.2, 2.6); q.stroke(); }
       else { q.fillStyle = Art.lg(q, 0, 34, 0, 66, [[0, ({ vaappu1: '#e8842a', vaappu5: '#2a6a3e' })[kind] || '#2f6a8a'], [.5, '#dfe9ee'], [1, '#ffffff']]); q.beginPath(); q.moveTo(16, 50); q.quadraticCurveTo(40, 28, 72, 44); q.lineTo(88, 36); q.lineTo(84, 50); q.lineTo(88, 64); q.lineTo(72, 56); q.quadraticCurveTo(40, 70, 16, 50); q.fill(); q.strokeStyle = '#1a2a34'; q.lineWidth = 1.5; q.stroke(); q.fillStyle = '#e2452f'; q.beginPath(); q.ellipse(40, 56, 10, 3, 0, 0, TAU); q.fill(); q.fillStyle = '#111'; q.beginPath(); q.arc(26, 47, 3, 0, TAU); q.fill(); q.strokeStyle = '#dfe9f0'; q.lineWidth = 2.5; q.beginPath(); q.moveTo(20, 54); q.lineTo(10, 66); q.stroke(); q.beginPath(); q.arc(52, 70, 6, -.4, 2.6); q.stroke(); } }
-    else if (SP[kind] || kind === 'taky') { const sp = Art.fishSprite(kind === 'taky' ? 'salakka' : kind, s); q.drawImage(sp, 0, (s - sp.height) / 2); }
+    else if (SP[kind] || kind === 'taky') { const sp = Art.fishSprite(kind === 'taky' ? (NORJA ? 'makrilli' : 'salakka') : kind, s); q.drawImage(sp, 0, (s - sp.height) / 2); }
     else { q.scale(u, u); q.lineCap = 'round'; q.lineJoin = 'round';
       if (kind === 'toukka') { q.fillStyle = '#7d8b94'; Art.rr(q, 22, 44, 56, 40, 8); q.fill(); q.fillStyle = '#3a2a1a'; q.beginPath(); q.ellipse(50, 46, 28, 9, 0, 0, TAU); q.fill(); [[38, 40, .4], [54, 34, -.5], [64, 44, .9]].forEach(w => { q.save(); q.translate(w[0], w[1]); q.rotate(w[2]); q.fillStyle = '#fff4d0'; q.strokeStyle = '#8a7a4a'; q.lineWidth = 2; q.beginPath(); q.ellipse(0, 0, 12, 5.5, 0, 0, TAU); q.fill(); q.stroke(); q.restore(); }); }
       else if (kind === 'taikina') { q.fillStyle = '#c9952e'; Art.rr(q, 20, 50, 60, 34, 8); q.fill(); q.strokeStyle = '#5a3a0a'; q.lineWidth = 3; q.stroke(); q.fillStyle = '#f0dca8'; q.strokeStyle = '#a8894a'; q.beginPath(); q.arc(50, 44, 22, Math.PI, 0); q.quadraticCurveTo(74, 56, 50, 56); q.quadraticCurveTo(26, 56, 28, 44); q.fill(); q.stroke(); }
@@ -3091,10 +3100,10 @@ const Soppa = (() => {
     const poor = pr => S.money < pr - 1e-9 ? 'poor' : '', seen = S.seen = S.seen || {}, tag = id => seen[id] ? '' : ' <i class="new">uusi</i>', mark = [], unl = x => !x.need || !!S.own[x.need];
     const bl = BAIT_ORDER.filter(b => BAITS[b].price && unl(BAITS[b])), more = BAIT_ORDER.some(b => BAITS[b].price && !unl(BAITS[b]));
     let h = '<h3>Syötit ja pilkit</h3>' + bl.map(b => { const B = BAITS[b], id = 'b:' + b; if (B.need) mark.push(id); return item(b, B.long + (B.need ? tag(id) : ''), `${B.sd || B.ds} ${B.box} kpl, sinulla on ${S.inv[b]}.`, fmt(B.price), poor(B.price), 'bait:' + b); }).join('') + `<p class="note">Simpukoita saa rannalta ilmaiseksi, kun syötit loppuvat.${more ? ' Uusia pilkkejä tulee myyntiin, kun pääset uusille vesille.' : ''}</p>`;
-    const rk = rod().kg || 0, lk = LINES[S.line].kg, nr = RODS[S.rod + 1], nl = LINES[S.line + 1], weak = nr && nl ? (rk < lk ? 'r' : lk < rk ? 'l' : '') : '';
-    h += `<h3>Vapa ja siima</h3><p class="note">Heikompi ratkaisee, kuinka ison kalan saat ylös. Nyt vapa kestää ${rk} kg ja siima ${lk} kg.</p>`;
-    h += nr ? item(S.rod + 1 <= 4 ? 'rod' : S.rod + 1 <= 7 ? 'vapaB' : 'vapaC', nr.name, `Heitto ${nr.reach} m, siimaa ${nr.deep} m, kestää ${nr.kg} kg.${weak === 'r' ? ' <b>Vapa on nyt heikompi: osta tämä ensin.</b>' : ''}`, fmt(nr.price), poor(nr.price), 'rod:1') : item('vapaC', rod().name, 'Paras vapa: kestää kaiken, mitä meressä ui.', 'Paras', 'done', '');
-    h += nl ? item(S.line + 1 <= 2 ? 'line' : S.line + 1 <= 9 ? 'siimaB' : 'siimaC', lineName(S.line + 1), `Kestää ${nl.kg} kg.${nl.ds ? ' ' + nl.ds : ''}${weak === 'l' ? ' <b>Siima on nyt heikompi: osta tämä ensin.</b>' : ''}`, fmt(nl.price), poor(nl.price), 'line:1') : item('siimaC', lineName(S.line), `Vahvin siima: kestää ${lk} kg.`, 'Paras', 'done', '');
+    const RN = RODS.length - 1, LN = LINES.length, lv = (a, n) => ` <i class="lv">${a}/${n}</i>`, rk = rod().kg || 0, lk = LINES[S.line].kg, nr = RODS[S.rod + 1], nl = LINES[S.line + 1], weak = nr && nl ? (rk < lk ? 'r' : lk < rk ? 'l' : '') : '';
+    h += `<h3>Vapa ja siima</h3><p class="note">Heikompi ratkaisee, kuinka ison kalan saat ylös. Nyt sinulla on vapa <b>${S.rod}/${RN}</b> (kestää ${rk} kg) ja siima <b>${S.line + 1}/${LN}</b> (kestää ${lk} kg).</p>`;
+    h += nr ? item(S.rod + 1 <= 4 ? 'rod' : S.rod + 1 <= 7 ? 'vapaB' : 'vapaC', nr.name + lv(S.rod + 1, RN), `Heitto ${nr.reach} m, siimaa ${nr.deep} m, kestää ${nr.kg} kg.${weak === 'r' ? ' <b>Vapa on nyt heikompi: osta tämä ensin.</b>' : ''}`, fmt(nr.price), poor(nr.price), 'rod:1') : item('vapaC', rod().name + lv(RN, RN), 'Paras vapa: kestää kaiken, mitä meressä ui.', 'Paras', 'done', '');
+    h += nl ? item(S.line + 1 <= 2 ? 'line' : S.line + 1 <= 9 ? 'siimaB' : 'siimaC', lineName(S.line + 1) + lv(S.line + 2, LN), `Kestää ${nl.kg} kg.${nl.ds ? ' ' + nl.ds : ''}${weak === 'l' ? ' <b>Siima on nyt heikompi: osta tämä ensin.</b>' : ''}`, fmt(nl.price), poor(nl.price), 'line:1') : item('siimaC', lineName(S.line) + lv(LN, LN), `Vahvin siima: kestää ${lk} kg.`, 'Paras', 'done', '');
     const gl = GEAR.filter(x => !S.own[x.id] && unl(x)), got = GEAR.filter(x => S.own[x.id]).map(x => x.name.toLowerCase()), np = S.own.merta || 0, potOk = np < POT.max && (np === 0 || !!S.own.vene), left = GEAR.some(x => !S.own[x.id]) || np < POT.max;
     if (np) got.push(np === 1 ? 'rapumerta' : np + ' rapumertaa');
     h += '<h3>Varusteet</h3>' + gl.map(x => { const id = 'g:' + x.id; if (x.need) mark.push(id); return item(x.icon, x.name + (x.need ? tag(id) : ''), x.sd || x.ds, fmt(x.price), poor(x.price), 'gear:' + x.id); }).join('');
@@ -3102,7 +3111,8 @@ const Soppa = (() => {
     if (!gl.length && !potOk) h += `<p class="note">${left ? 'Lisää varusteita tulee myyntiin, kun pääset uusille vesille.' : 'Kaikki varusteet on hankittu.'}</p>`;
     if (got.length) h += `<p class="note">Hankittu: ${got.join(', ')}.</p>`;
     const nx = PASSES.find(x => !S.own[x.id]), gp = PASSES.filter(x => S.own[x.id]);
-    h += '<h3>Uusille vesille</h3>' + (nx ? item(nx.icon, nx.name, `${nx.ds}<span class="bar"><i style="width:${Math.round(clamp(S.money / nx.price, 0, 1) * 100)}%"></i></span>`, fmt(nx.price), poor(nx.price), 'pass:' + nx.id) : item('jaalus', 'Kaikki vedet auki', 'Olet päässyt Jäämerelle asti.', 'Kaikki', 'done', '')) + (gp.length ? `<p class="note">Hankittu: ${gp.map(x => x.name.toLowerCase()).join(', ')}.</p>` : '');
+    const lackR = !!(nx && nx.min && S.rod < nx.min.rod), lackL = !!(nx && nx.min && S.line < nx.min.line), lock = lackR || lackL, rq = (bad, txt) => `<span class="${bad ? 'no' : 'ok'}">${bad ? '✗' : '✓'} ${txt}</span>`;
+    h += '<h3>Uusille vesille</h3>' + (nx ? item(nx.icon, nx.name, `${nx.ds}${nx.min ? `<span class="rq">Vaatii vähintään: ${rq(lackR, RODS[nx.min.rod].name.toLowerCase())} ${rq(lackL, 'siima ' + LINES[nx.min.line].kg + ' kg')}</span>` : ''}<span class="bar"><i style="width:${Math.round(clamp(S.money / nx.price, 0, 1) * 100)}%"></i></span>`, fmt(nx.price), lock ? 'wait' : poor(nx.price), lock ? '' : 'pass:' + nx.id) : item('jaalus', 'Kaikki vedet auki', 'Olet päässyt Jäämerelle asti.', 'Kaikki', 'done', '')) + (lock ? '<p class="note">Syvemmille vesille ei lähdetä liian heikoilla välineillä: päivitä ensin vapa ja siima.</p>' : '') + (gp.length ? `<p class="note">Hankittu: ${gp.map(x => x.name.toLowerCase()).join(', ')}.</p>` : '');
     mark.forEach(id => { seen[id] = 1; }); return h; }
   function shop(keep) {
     Sfx.init(); if (!keep) Sfx.click(); const m = byKind(), val = sellVal(), keys = Object.keys(m), held = S.bucket.length - sellable().length, sc = keep ? $('modalBody').scrollTop : 0;
@@ -3137,7 +3147,7 @@ const Soppa = (() => {
       else if (kind === 'line') { const x = LINES[S.line + 1]; if (buy(x.price, 'Siima ' + x.mm + ' mm', () => { S.line++; })) { shop(true); toast(`Siima kestää nyt ${x.kg.toLocaleString('fi-FI')} kg.`); } }
       else if (kind === 'guide') { const nm = id === 'laituri' ? 'Kalaopas' : 'Oppaan sivu: ' + SPOTS[id].name; if (buy(SPOTS[id].guide, nm, () => { S.guide[id] = true; })) { Sfx.land(false); bucketPanel('o', false, id); } }
       else if (kind === 'gear') { const x = GEAR.find(q => q.id === id); if (buy(x.price, x.name, () => { S.own[id] = true; })) { shop(true); toast(`${x.name} on nyt käytössä.`); } }
-      else if (kind === 'pass') { const x = PASSES.find(q => q.id === id); if (buy(x.price, x.name, () => { S.own[id] = true; })) { const sp = SPOT_ORDER.find(k => SPOTS[k].need === id), all = SPOT_ORDER.filter(k => SPOTS[k].need === id), nw = NORJA ? BAIT_ORDER.filter(b => BAITS[b].need === id).map(b => BAITS[b].long.toLowerCase()).concat(GEAR.filter(g => g.need === id && !S.own[g.id]).map(g => g.name.toLowerCase()), id === 'vene' && (S.own.merta || 0) < POT.max ? ['lisää rapumertoja'] : []) : []; Sfx.land(true); Fx.coins(30);
+      else if (kind === 'pass') { const x = PASSES.find(q => q.id === id); if (NORJA && x.min && (S.rod < x.min.rod || S.line < x.min.line)) return toast('Päivitä ensin vapa ja siima.'); if (buy(x.price, x.name, () => { S.own[id] = true; })) { const sp = SPOT_ORDER.find(k => SPOTS[k].need === id), all = SPOT_ORDER.filter(k => SPOTS[k].need === id), nw = NORJA ? BAIT_ORDER.filter(b => BAITS[b].need === id).map(b => BAITS[b].long.toLowerCase()).concat(GEAR.filter(g => g.need === id && !S.own[g.id]).map(g => g.name.toLowerCase()), id === 'vene' && (S.own.merta || 0) < POT.max ? ['lisää rapumertoja'] : []) : []; Sfx.land(true); Fx.coins(30);
         panel(`<h2>${all.map(k => SPOTS[k].name).join(' ja ')} ${all.length > 1 ? 'aukesivat' : 'aukesi'}!</h2>${all.map(k => `<p><b style="color:var(--kulta)">${SPOTS[k].name}.</b> ${SPOTS[k].ds}</p>`).join('')}${nw.length ? `<p><b style="color:var(--kulta)">Uutta kaupassa:</b> ${nw.join(', ')}.</p>` : ''}<p>Paikkaa vaihdetaan Kartta-napista ruudun yläreunassa. Uudella paikalla odottavat myös omat kalatehtävät.</p><button class="btn" id="go">Lähde: ${SPOTS[sp].name}</button><button class="btn ghost" id="close">Jää tähän</button>`); $('go').onclick = () => { Sfx.click(); closePanel(); travel(sp); }; } } });
   }
   const statsTable = () => `<h3>Tilanne</h3><table class="t"><tr><td>Peliaikaa</td><td>${mins()} min</td></tr><tr><td>Heittoja</td><td>${S.stats.casts}</td></tr><tr><td>Kaloja</td><td>${S.stats.fish}</td></tr><tr><td>Karanneita ja syötyjä syöttejä</td><td>${S.stats.lost}</td></tr><tr><td>Tehtäviä tehty</td><td>${S.stats.tasks}</td></tr><tr><td>Tuloja yhteensä</td><td>${fmt(S.stats.earned)}</td></tr></table>${S.log.length ? `<h3>Ostot ja peliaika</h3><table class="t">${S.log.slice(-14).map(l => `<tr><td>${l[1]}</td><td>${l[0]} min</td></tr>`).join('')}</table>` : ''}`;
@@ -3187,9 +3197,9 @@ const Soppa = (() => {
 
       <p class="note">Päiväkirja muistaa kunkin lajin ennätyksen: painon, paikan, syötin ja koukun syvyyden.</p>` :
       `<p style="text-align:center">${S.bucket.length} kalaa, ${fmtG(bucketKg())} / ${cap()} kg. Myytävää ${fmt(sellVal())}${nk ? `, pidät ${nk}` : ''}${nt ? `, täkyjä ${nt}` : ''}.</p>
-      ${list.length ? `<div class="flist">${list.slice(0, 90).map(f => `<div class="frow"><span>${SP[f.key].name}</span><span>${fmtG(f.w)}</span><span>${fmt(f.v)}</span><button class="tg ${f.k ? 'on' : ''}" data-k="${S.bucket.indexOf(f)}">Pidä</button>${f.w <= TAKY_MAX ? `<button class="tg ${f.t ? 'on' : ''}" data-y="${S.bucket.indexOf(f)}">Täky</button>` : '<i></i>'}</div>`).join('')}</div>${list.length > 90 ? `<p class="note">ja ${list.length - 90} pienintä kalaa</p>` : ''}
+      ${list.length ? `<div class="flist">${list.slice(0, 90).map(f => `<div class="frow"><span>${SP[f.key].name}</span><span>${fmtG(f.w)}</span><span>${fmt(f.v)}</span><button class="tg ${f.k ? 'on' : ''}" data-k="${S.bucket.indexOf(f)}">Pidä</button>${canTaky(f) ? `<button class="tg ${f.t ? 'on' : ''}" data-y="${S.bucket.indexOf(f)}">Täky</button>` : '<i></i>'}</div>`).join('')}</div>${list.length > 90 ? `<p class="note">ja ${list.length - 90} pienintä kalaa</p>` : ''}
       <div class="tabs small"><button data-all="1">Pidä kaikki</button><button data-all="0">Poista merkinnät</button></div>` : '<p style="text-align:center">Ei vielä saalista.</p>'}
-      <p class="note"><b>Pidä</b>: kalaa ei myydä kaupassa, joten se säästyy vaikka tehtävään. <b>Täky</b>: alle ${fmtG(TAKY_MAX)} painava kala säästetään syötiksi hauelle ja isolle ahvenelle. Täky valitaan sitten syöttinapista.</p>`) +
+      <p class="note"><b>Pidä</b>: kalaa ei myydä kaupassa, joten se säästyy vaikka tehtävään. <b>Täky</b>: ${NORJA ? 'alle kilon painava kala säästetään syötiksi isoille petokaloille: turska, lyyra, molva, ruijanpallas, hait ja tonnikala.' : `alle ${fmtG(TAKY_MAX)} painava kala säästetään syötiksi hauelle ja isolle ahvenelle.`} Täky valitaan sitten syöttinapista.</p>`) +
       `<button class="btn" id="close">Takaisin kalaan</button>`);
     $('modalBody').scrollTop = sc; const q = sel => $('modalBody').querySelectorAll(sel), again = () => { Sfx.click(); save(); bucketPanel(tab, true); };
     paintMaps(); q('[data-tab]').forEach(b => b.onclick = () => { Sfx.click(); bucketPanel(b.dataset.tab, false); }); q('[data-g]').forEach(b => b.onclick = () => { Sfx.click(); bucketPanel('o', false, b.dataset.g); });
@@ -3255,7 +3265,7 @@ const Soppa = (() => {
     $('depthUp').onclick = () => setDepth(S.depth - (maxD() > 4 ? .5 : .1)); $('depthDown').onclick = () => setDepth(S.depth + (maxD() > 4 ? .5 : .1));
     const busy = () => ph === 'fight' || ph === 'lift' || ph === 'haul' || ph === 'tlift'; $('trapBtn').onclick = () => { if (!busy()) (NORJA ? potPanel : trapPanel)(); };
     $('shopBtn').onclick = () => { if (!busy()) shop(); }; $('bucketBtn').onclick = () => { if (!busy()) bucketPanel(); }; $('menuBtn').onclick = () => { if (!busy()) menu(); }; $('mapBtn').onclick = () => { if (!busy()) mapPanel(); }; $('taskBtn').onclick = () => { if (!busy()) tasksPanel(); };
-    $('baitBtn').onclick = () => { Sfx.init(); if (!(ph === 'prep' || ph === 'aim2')) return toast('Syötin voi vaihtaa ennen heittoa.'); const l = baits(); if (l.length > 1) { S.bait = l[(l.indexOf(S.bait) + 1) % l.length]; Sfx.click(); hud(); save(); if (S.bait === 'taky') tip('taky', 'Täky on pieni kala omasta saaliistasi. Hauki ja iso ahven ottavat siihen.'); } else toast(l.length ? 'Sinulla on vain yhtä syöttiä.' : 'Syötit loppuivat.'); };
+    $('baitBtn').onclick = () => { Sfx.init(); if (!(ph === 'prep' || ph === 'aim2')) return toast('Syötin voi vaihtaa ennen heittoa.'); const l = baits(); if (l.length > 1) { S.bait = l[(l.indexOf(S.bait) + 1) % l.length]; Sfx.click(); hud(); save(); if (S.bait === 'taky') tip('taky', NORJA ? 'Täky on pieni kala omasta saaliistasi. Isot petokalat ottavat siihen: laske se niiden syvyyteen ja tee vastaisku napauttamalla, kun siima nykäisee.' : 'Täky on pieni kala omasta saaliistasi. Hauki ja iso ahven ottavat siihen.'); } else toast(l.length ? 'Sinulla on vain yhtä syöttiä.' : 'Syötit loppuivat.'); };
     $('digBtn').onclick = dig;
     let rt = null; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
     window.addEventListener('pagehide', save); setInterval(save, 15000);
